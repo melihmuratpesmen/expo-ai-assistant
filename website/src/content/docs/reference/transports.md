@@ -68,7 +68,7 @@ interface AiTransportHistoryResult {
 | `onToolError` | `(tool: { id: string; name: string; error: string }) => void` | |
 | `onSuggestions` | `(suggestions: AiSuggestion[]) => void` | Follow-up chips; an empty list clears them |
 | `onError` | `(message: string) => void` | Non-fatal; throw for fatal errors |
-| `onDone` | `(result: { text; messageId?; conversationId? }) => void` | Called by the built-in transports; the chat controller doesn't use it |
+| `onDone` | `(result: { text; messageId?; conversationId? }) => void` | **Deprecated.** The chat controller never passes it and uses the value `streamChat` resolves with; built-in transports still call it for direct callers. Custom transports only need to resolve |
 
 Contract: throw on fatal errors (reported once); reject when `signal` aborts (preferably with an
 error named `AbortError`); events after an abort are ignored.

@@ -10,9 +10,12 @@ export interface UseAiConversationsResult {
   isLoading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
+  /** Deletes through `transport.deleteSession`; rejects when it fails or the transport has none. */
   remove: (sessionId: string) => Promise<void>;
   /** False when the transport has no `listSessions`. */
   supportsSessions: boolean;
+  /** False when the transport has no `deleteSession`. */
+  supportsDelete: boolean;
 }
 
 /** Persisted conversation list through `transport.listSessions` / `deleteSession`. */
@@ -21,6 +24,7 @@ export function useAiConversations(): UseAiConversationsResult {
   const callbacksRef = useLatestRef(useAiCallbacks());
   const stringsRef = useLatestRef(useAiStrings());
   const supportsSessions = typeof transport.listSessions === 'function';
+  const supportsDelete = typeof transport.deleteSession === 'function';
   const [conversations, setConversations] = useState<AiConversationSummary[]>([]);
   const [isLoading, setIsLoading] = useState(supportsSessions);
   const [error, setError] = useState<string | null>(null);
@@ -70,5 +74,5 @@ export function useAiConversations(): UseAiConversationsResult {
     [transport]
   );
 
-  return { conversations, isLoading, error, refetch, remove, supportsSessions };
+  return { conversations, isLoading, error, refetch, remove, supportsSessions, supportsDelete };
 }

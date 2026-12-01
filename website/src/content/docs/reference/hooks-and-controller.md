@@ -97,15 +97,18 @@ interface UseAiConversationsResult {
   isLoading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
-  /** Deletes through transport.deleteSession; throws when the transport has none. */
+  /** Deletes through transport.deleteSession; rejects when it fails or the transport has none. */
   remove: (sessionId: string) => Promise<void>;
   /** False when the transport has no listSessions. */
   supportsSessions: boolean;
+  /** False when the transport has no deleteSession. */
+  supportsDelete: boolean;
 }
 ```
 
 Fetches `transport.listSessions` on mount and when the transport changes; the request is aborted on
-unmount. Errors call `callbacks.onError`.
+unmount. List errors call `callbacks.onError`; `remove` rejects instead, so catch it (the history
+screen shows an alert).
 
 ## `AiChatState`
 

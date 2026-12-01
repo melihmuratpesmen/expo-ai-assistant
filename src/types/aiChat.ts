@@ -42,6 +42,10 @@ export interface AiChatMessage {
   reasoning?: string;
   /** Follow-up prompts offered under the reply. */
   suggestions?: AiSuggestion[];
+  /**
+   * @deprecated No built-in component renders `actions` and no transport handler sets them.
+   * It will be removed in a future release; keep app-specific data in your own state.
+   */
   actions?: AiActionProposalRaw[];
   functionCalls?: AiFunctionCall[];
   /** The user's rating of an assistant reply. */
