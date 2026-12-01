@@ -1,0 +1,160 @@
+---
+title: Headless
+description: Build your own chat screen from useAiChat, AiChatController, selective subscriptions and the exported primitives.
+sidebar:
+  order: 14
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The surfaces are thin layouts over a headless core. When none of them fits, use the same pieces
+directly — you keep the transports, streaming, tool cards, theming and strings.
+
+## `useAiChat`
+
+```tsx
+import { View } from 'react-native';
+import { AiChatInput, AiMessageList, useAiChat } from 'expo-ai-assistant';
+
+export function MyChat() {
+  const chat = useAiChat();
+  return (
+    <View style={{ flex: 1 }}>
+      <AiMessageList
+        messages={chat.messages}
+        isStreaming={chat.isStreaming}
+        onRegenerate={chat.regenerateLastResponse}
+      />
+      <AiChatInput
+        onSend={text => void chat.sendMessage(text)}
+        isStreaming={chat.isStreaming}
+        onStop={chat.cancelStreaming}
+      />
+    </View>
+  );
+}
+```
+
+`useAiChat(options?)` returns the state (`messages`, `isStreaming`, `isLoadingHistory`, `error`,
+`conversationId`), the actions (`sendMessage`, `regenerateLastResponse`, `startNewConversation`,
+`cancelStreaming`) and the underlying `controller`. Options:
+
+- `conversationId` — load a saved conversation through `transport.getHistory`
+- `chatId` — use a [shared conversation](/expo-ai-assistant/guides/shared-conversations/)
+
+It must be called inside `AiAssistantProvider`. The component re-renders on every streamed update —
+fine for a screen, wasteful for a header or a button. For those, subscribe selectively.
+
+## Selective subscriptions
+
+Chat state lives in an `AiChatController`, an external store. Create one with
+`useAiChatController` (which does **not** subscribe the calling component), pass it down, and let
+each component subscribe only to what it renders:
+
+```tsx
+import { Button, View } from 'react-native';
+import {
+  AiMessageList,
+  useAiChatController,
+  useAiChatSelector,
+  useAiChatState,
+  type AiChatController,
+} from 'expo-ai-assistant';
+
+function StopButton({ controller }: { controller: AiChatController }) {
+  const isStreaming = useAiChatSelector(controller, s => s.isStreaming);
+  return isStreaming ? <Button title="Stop" onPress={controller.cancelStreaming} /> : null;
+}
+
+function Messages({ controller }: { controller: AiChatController }) {
+  const { messages } = useAiChatState(controller);
+  return <AiMessageList messages={messages} />;
+}
+
+export function Chat() {
+  const controller = useAiChatController(); // no re-renders by itself
+  return (
+    <View style={{ flex: 1 }}>
+      <Messages controller={controller} />
+      <StopButton controller={controller} />
+    </View>
+  );
+}
+```
+
+| Hook | Returns | Re-renders |
+| --- | --- | --- |
+| `useAiChatController(options?)` | `AiChatController` | Never (by itself) |
+| `useAiChatState(controller)` | `AiChatState` | On every state change |
+| `useAiChatSelector(controller, selector)` | The selected value | When the selected value changes |
+| `useAiChatFromController(controller)` | Same shape as `useAiChat` | On every state change |
+| `useAiChat(options?)` | State + actions + `controller` | On every state change |
+
+Selectors should return primitives or existing references (for example `s => s.messages`), not new
+objects. The modal and sheet hooks expose their controller too:
+`useAiChatModal().controller`, `useAiQuickAsk().controller`.
+
+## The controller
+
+Methods are bound, so you can pass them directly as event handlers.
+
+| Method | |
+| --- | --- |
+| `sendMessage(text)` | Send a user message (ignored while streaming or when blank) |
+| `regenerateLastResponse()` | Re-run the last user turn, replacing the reply after it |
+| `cancelStreaming()` | Stop the current reply |
+| `startNewConversation()` | Clear messages and `conversationId`; stops any stream |
+| `loadConversation(id)` | Load a saved conversation through `transport.getHistory` |
+| `cancelHistoryLoad()` | Abort an in-flight load |
+| `startEdit(messageId)` / `submitEdit(text)` / `cancelEdit()` | Edit & resend a user message |
+| `setFeedback(messageId, 'up' \| 'down' \| null)` | Rate a reply (same rating again clears it) |
+| `subscribe(listener)` / `getSnapshot()` | The external-store interface (`useSyncExternalStore`) |
+
+`AiChatState` is `{ messages, isStreaming, isLoadingHistory, error, conversationId, editing }`.
+`editing` is `{ messageId, text }` while a user message is being edited.
+
+<Aside type="note">
+  Create controllers through the hooks: they are bound to the nearest provider's transport,
+  callbacks, strings and context. The class is exported for typing and for advanced setups; its
+  constructor needs those getters passed in by hand.
+</Aside>
+
+## Primitives
+
+The surfaces are built from these exported components — use them in your own layout:
+
+| Component | What it does |
+| --- | --- |
+| `AiConversationView` | Messages plus the history spinner and empty state, wired to a `controller` |
+| `AiChatFooter` | Error line, edit banner, composer (or `renderInput`), disclaimer and keyboard lift, wired to a `controller` |
+| `AiMessageList` | Memoized bubbles, stick-to-bottom scrolling, "jump to latest" |
+| `AiChatInput` | The text field with send / stop and accessory slots |
+| `AiComposer` | `AiChatInput` or your `renderInput` slot, with `renderInputAccessory` applied |
+| `AiMessageBubble` | One message (memoized) |
+| `AiEmptyState` | Welcome text and suggestion tiles (`full`, `compact` or `minimal`) |
+
+A complete screen with the same behavior as the surfaces takes three of them:
+
+```tsx
+import { View } from 'react-native';
+import {
+  AiChatFooter,
+  AiConversationView,
+  DEFAULT_SUGGESTIONS,
+  useAiChatController,
+} from 'expo-ai-assistant';
+
+export function AssistantPane() {
+  const controller = useAiChatController();
+  return (
+    <View style={{ flex: 1 }}>
+      <AiConversationView controller={controller} suggestions={DEFAULT_SUGGESTIONS} />
+      <AiChatFooter controller={controller} />
+    </View>
+  );
+}
+```
+
+`AiConversationView` wires regenerate, edit, feedback (when `callbacks.onFeedback` is set) and
+follow-up chips to the controller for you. Props for every component are in the
+[components reference](/expo-ai-assistant/reference/components/).

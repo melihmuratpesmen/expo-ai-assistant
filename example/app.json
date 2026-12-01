@@ -19,7 +19,12 @@
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "name": "expo-ai-assistant — live demo",
+      "shortName": "AI Assistant",
+      "description": "Live demo of expo-ai-assistant: full-page, floating, bottom-sheet and modal AI chat surfaces for Expo & React Native, running on a mock transport.",
+      "themeColor": "#0166FE",
+      "favicon": "./assets/favicon.png",
+      "output": "single"
     },
     "extra": {
       "eas": {

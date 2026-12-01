@@ -1,5 +1,12 @@
 import React from 'react';
-import { Pressable, Text } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AiAssistantProvider } from '../provider/AiAssistantProvider';
@@ -9,6 +16,8 @@ import { useAiChat } from '../hooks/useAiChat';
 import { AiChatScreen } from '../full-page';
 import { AiChatModalProvider, useAiChatModal } from '../modal';
 import { AiChatInput } from '../components/AiChatInput';
+import { AiInputBubble } from '../floating/AiInputBubble';
+import { lightTheme } from '../theme/defaultTheme';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -233,5 +242,211 @@ describe('AiChatInput', () => {
       fireEvent.press(screen.getByLabelText('Send'));
     });
     expect(onSend).toHaveBeenCalledWith('Next question');
+  });
+
+  describe('Enter key', () => {
+    function keyPress(
+      nativeEvent: { key: string; shiftKey?: boolean; isComposing?: boolean; keyCode?: number },
+      defaultPrevented = false
+    ) {
+      return {
+        nativeEvent,
+        preventDefault: jest.fn(),
+        isDefaultPrevented: () => defaultPrevented,
+      };
+    }
+
+    async function renderInput(onKeyPress?: jest.Mock) {
+      const onSend = jest.fn();
+      const { transport } = createControlledTransport();
+      await render(
+        <Providers transport={transport}>
+          <AiChatInput onSend={onSend} textInputProps={onKeyPress ? { onKeyPress } : undefined} />
+        </Providers>
+      );
+      const input = screen.getByPlaceholderText('Type a message...');
+      await act(async () => {
+        fireEvent.changeText(input, '  Hello  ');
+      });
+      const press = async (event: ReturnType<typeof keyPress>) => {
+        await act(async () => {
+          fireEvent(screen.getByPlaceholderText('Type a message...'), 'keyPress', event);
+        });
+        return event;
+      };
+      return { onSend, input, press };
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    describe('on web', () => {
+      beforeEach(() => {
+        jest.replaceProperty(Platform, 'OS', 'web');
+      });
+
+      it('sends on Enter like the send button and keeps the newline out', async () => {
+        const { onSend, press } = await renderInput();
+        const event = await press(keyPress({ key: 'Enter' }));
+        expect(event.preventDefault).toHaveBeenCalled();
+        expect(onSend).toHaveBeenCalledWith('Hello');
+        expect(screen.getByPlaceholderText('Type a message...').props.value).toBe('');
+      });
+
+      it('leaves Shift+Enter to insert a newline', async () => {
+        const { onSend, press } = await renderInput();
+        const event = await press(keyPress({ key: 'Enter', shiftKey: true }));
+        expect(event.preventDefault).not.toHaveBeenCalled();
+        expect(onSend).not.toHaveBeenCalled();
+      });
+
+      it('does not send while an IME composition is active', async () => {
+        const { onSend, press } = await renderInput();
+        const composing = await press(keyPress({ key: 'Enter', isComposing: true }));
+        const legacy = await press(keyPress({ key: 'Enter', keyCode: 229 }));
+        expect(composing.preventDefault).not.toHaveBeenCalled();
+        expect(legacy.preventDefault).not.toHaveBeenCalled();
+        expect(onSend).not.toHaveBeenCalled();
+      });
+
+      it('runs textInputProps.onKeyPress first and respects preventDefault from it', async () => {
+        const onKeyPress = jest.fn();
+        const { onSend, press } = await renderInput(onKeyPress);
+        const handled = await press(keyPress({ key: 'Enter' }, true));
+        expect(onKeyPress).toHaveBeenCalledWith(handled);
+        expect(onSend).not.toHaveBeenCalled();
+        await press(keyPress({ key: 'Enter' }));
+        expect(onSend).toHaveBeenCalledWith('Hello');
+      });
+
+      it('hides the browser focus outline', async () => {
+        const { input } = await renderInput();
+        expect(StyleSheet.flatten(input.props.style).outlineStyle).toBe('none');
+      });
+    });
+
+    describe('on native', () => {
+      it('keeps the default: no key handler of its own, no outline style', async () => {
+        const onKeyPress = jest.fn();
+        const { onSend, input, press } = await renderInput(onKeyPress);
+        expect(input.props.onKeyPress).toBe(onKeyPress);
+        const event = await press(keyPress({ key: 'Enter' }));
+        expect(event.preventDefault).not.toHaveBeenCalled();
+        expect(onSend).not.toHaveBeenCalled();
+        expect(StyleSheet.flatten(input.props.style).outlineStyle).toBeUndefined();
+      });
+    });
+  });
+
+  describe('focus cue', () => {
+    const borderColor = (element: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(element.props.style as StyleProp<ViewStyle>)?.borderColor;
+
+    async function renderInput(onFocus?: jest.Mock, onBlur?: jest.Mock) {
+      const { transport } = createControlledTransport();
+      await render(
+        <Providers transport={transport}>
+          <AiChatInput onSend={jest.fn()} textInputProps={{ onFocus, onBlur }} />
+        </Providers>
+      );
+      const input = screen.getByPlaceholderText('Type a message...');
+      const container = input.parent!;
+      return { input, container };
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('on web: the border takes the primary colour while focused, and user handlers still run', async () => {
+      jest.replaceProperty(Platform, 'OS', 'web');
+      const onFocus = jest.fn();
+      const onBlur = jest.fn();
+      const { input, container } = await renderInput(onFocus, onBlur);
+      expect(borderColor(container)).toBe(lightTheme.colors.border.DEFAULT);
+
+      const focusEvent = { nativeEvent: {} };
+      await act(async () => {
+        fireEvent(input, 'focus', focusEvent);
+      });
+      expect(onFocus).toHaveBeenCalledWith(focusEvent);
+      expect(borderColor(screen.getByPlaceholderText('Type a message...').parent!)).toBe(
+        lightTheme.colors.primary.DEFAULT
+      );
+
+      const blurEvent = { nativeEvent: {} };
+      await act(async () => {
+        fireEvent(screen.getByPlaceholderText('Type a message...'), 'blur', blurEvent);
+      });
+      expect(onBlur).toHaveBeenCalledWith(blurEvent);
+      expect(borderColor(screen.getByPlaceholderText('Type a message...').parent!)).toBe(
+        lightTheme.colors.border.DEFAULT
+      );
+    });
+
+    it('on native: passes the user handlers through and keeps the border', async () => {
+      const onFocus = jest.fn();
+      const onBlur = jest.fn();
+      const { input } = await renderInput(onFocus, onBlur);
+      expect(input.props.onFocus).toBe(onFocus);
+      expect(input.props.onBlur).toBe(onBlur);
+      await act(async () => {
+        fireEvent(input, 'focus', { nativeEvent: {} });
+      });
+      expect(onFocus).toHaveBeenCalled();
+      expect(borderColor(screen.getByPlaceholderText('Type a message...').parent!)).toBe(
+        lightTheme.colors.border.DEFAULT
+      );
+    });
+  });
+});
+
+describe('AiInputBubble focus cue', () => {
+  const borderColor = (element: { props: { style?: unknown } }) =>
+    StyleSheet.flatten(element.props.style as StyleProp<ViewStyle>)?.borderColor;
+
+  async function renderBubble() {
+    const { transport } = createControlledTransport();
+    await render(
+      <Providers transport={transport}>
+        <AiInputBubble
+          visible
+          anchor={{ x: 300, y: 600 }}
+          onSend={jest.fn()}
+          onExpand={jest.fn()}
+          onClose={jest.fn()}
+        />
+      </Providers>
+    );
+    return screen.getByPlaceholderText('Ask anything...');
+  }
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('on web: the bubble border takes the primary colour while the field is focused', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    const input = await renderBubble();
+    expect(borderColor(input.parent!)).toBe(lightTheme.colors.border.DEFAULT);
+    await act(async () => {
+      fireEvent(input, 'focus', { nativeEvent: {} });
+    });
+    expect(borderColor(screen.getByPlaceholderText('Ask anything...').parent!)).toBe(
+      lightTheme.colors.primary.DEFAULT
+    );
+    await act(async () => {
+      fireEvent(screen.getByPlaceholderText('Ask anything...'), 'blur', { nativeEvent: {} });
+    });
+    expect(borderColor(screen.getByPlaceholderText('Ask anything...').parent!)).toBe(
+      lightTheme.colors.border.DEFAULT
+    );
+  });
+
+  it('on native: adds no focus handlers', async () => {
+    const input = await renderBubble();
+    expect(input.props.onFocus).toBeUndefined();
+    expect(input.props.onBlur).toBeUndefined();
   });
 });

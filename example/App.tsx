@@ -8,10 +8,15 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaInsetsContext,
+  SafeAreaProvider,
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import {
   AiAssistantProvider,
   createMemoryStorage,
@@ -28,9 +33,13 @@ import { AiFloatingOverlay } from 'expo-ai-assistant/floating';
 import { AiQuickAskProvider, useAiQuickAsk } from 'expo-ai-assistant/bottom-sheet';
 import { AiChatModalProvider, useAiChatModal } from 'expo-ai-assistant/modal';
 import { useCircularThemeReveal } from './ThemeCircularReveal';
+import { getInitialParams, type Surface } from './initialParams';
 import { version as DEMO_VERSION } from '../package.json';
 
-type Tab = 'full' | 'floating' | 'sheet' | 'modal' | 'history';
+type Tab = Surface;
+
+/** Web only: `?surface=…&theme=…&embed=1` (see initialParams.ts). Defaults on native. */
+const initial = getInitialParams();
 
 /** Full page and modal share this conversation: "expand" in the modal continues it. */
 const DEMO_CHAT_ID = 'demo';
@@ -69,7 +78,9 @@ function SheetDemo() {
   return (
     <View style={styles.centered}>
       <Text style={[styles.hint, { color: theme.colors.text[500] }]}>
-        Bottom-sheet surface — requires @gorhom/bottom-sheet (installed in this example).
+        {initial.embed
+          ? 'Tap the button to ask a quick question.'
+          : 'Bottom-sheet surface — requires @gorhom/bottom-sheet (installed in this example).'}
       </Text>
       <Pressable
         style={[styles.primaryBtn, { backgroundColor: theme.colors.primary.DEFAULT }]}
@@ -87,7 +98,9 @@ function ModalDemo() {
   return (
     <View style={styles.centered}>
       <Text style={[styles.hint, { color: theme.colors.text[500] }]}>
-        Modal surface — RN Modal only, no gorhom.
+        {initial.embed
+          ? 'Tap the button to open the chat.'
+          : 'Modal surface — RN Modal only, no gorhom.'}
       </Text>
       <Pressable
         style={[styles.primaryBtn, { backgroundColor: theme.colors.primary.DEFAULT }]}
@@ -106,7 +119,9 @@ function FloatingWithSheetBridge() {
     <>
       <View style={styles.centered}>
         <Text style={[styles.hint, { color: theme.colors.text[500] }]}>
-          Floating FAB uses onExpand → opens bottom-sheet (host composition).
+          {initial.embed
+            ? 'Tap the bubble to start.'
+            : 'Floating FAB uses onExpand → opens bottom-sheet (host composition).'}
         </Text>
       </View>
       <AiFloatingOverlay onExpand={draft => open({ initialMessage: draft })} />
@@ -134,6 +149,12 @@ function DemoChrome({
   const theme = useAiTheme();
   const isDark = colorScheme === 'dark';
   const mutedBg = isDark ? 'rgba(255,255,255,0.08)' : '#F3F4F6';
+  // The SafeAreaView below already pads the top, left and right edges, so the surfaces in the
+  // body (AiChatScreen / AiConversationHistoryScreen pad their headers by the safe-area top)
+  // must not add them again. The bottom inset stays for the chat footer. The sheet and modal
+  // providers sit above this component and keep the real insets.
+  const insets = useSafeAreaInsets();
+  const bodyInsets = useMemo(() => ({ ...insets, top: 0, left: 0, right: 0 }), [insets]);
 
   return (
     <SafeAreaView
@@ -141,34 +162,37 @@ function DemoChrome({
       edges={['top', 'left', 'right']}
     >
       {showStatusBar ? <StatusBar style={isDark ? 'light' : 'dark'} /> : null}
-      <View style={styles.titleRow}>
-        <View style={styles.titleBlock}>
-          <Text style={[styles.title, { color: theme.colors.text.DEFAULT }]}>
-            expo-ai-assistant
-          </Text>
-          <Text style={[styles.version, { color: theme.colors.text[500] }]}>v{DEMO_VERSION}</Text>
+      {/* Embedded in the docs site's phone frame: no demo header, only the surface tabs. */}
+      {initial.embed ? null : (
+        <View style={styles.titleRow}>
+          <View style={styles.titleBlock}>
+            <Text style={[styles.title, { color: theme.colors.text.DEFAULT }]}>
+              expo-ai-assistant
+            </Text>
+            <Text style={[styles.version, { color: theme.colors.text[500] }]}>v{DEMO_VERSION}</Text>
+          </View>
+          <Pressable
+            onPress={onToggleScheme}
+            style={[
+              styles.themeBtn,
+              {
+                backgroundColor: mutedBg,
+                borderColor: theme.colors.border.DEFAULT,
+              },
+            ]}
+            accessibilityLabel="Toggle color scheme"
+          >
+            <Ionicons
+              name={isDark ? 'moon' : 'sunny'}
+              size={16}
+              color={isDark ? '#818CF8' : '#F59E0B'}
+            />
+            <Text style={{ color: theme.colors.text.DEFAULT, fontWeight: '600', fontSize: 13 }}>
+              {isDark ? 'Dark' : 'Light'}
+            </Text>
+          </Pressable>
         </View>
-        <Pressable
-          onPress={onToggleScheme}
-          style={[
-            styles.themeBtn,
-            {
-              backgroundColor: mutedBg,
-              borderColor: theme.colors.border.DEFAULT,
-            },
-          ]}
-          accessibilityLabel="Toggle color scheme"
-        >
-          <Ionicons
-            name={isDark ? 'moon' : 'sunny'}
-            size={16}
-            color={isDark ? '#818CF8' : '#F59E0B'}
-          />
-          <Text style={{ color: theme.colors.text.DEFAULT, fontWeight: '600', fontSize: 13 }}>
-            {isDark ? 'Dark' : 'Light'}
-          </Text>
-        </Pressable>
-      </View>
+      )}
       <View style={styles.tabs}>
         {(
           [
@@ -204,28 +228,30 @@ function DemoChrome({
         ))}
       </View>
 
-      <View style={styles.body}>
-        {tab === 'full' ? (
-          <AiChatScreen
-            chatId={DEMO_CHAT_ID}
-            conversationId={conversationId}
-            suggestions={DEMO_SUGGESTIONS}
-            onOpenHistory={() => setTab('history')}
-          />
-        ) : null}
-        {tab === 'history' ? (
-          <AiConversationHistoryScreen
-            onBackPress={() => setTab('full')}
-            onOpenConversation={id => {
-              setConversationId(id);
-              setTab('full');
-            }}
-          />
-        ) : null}
-        {tab === 'floating' ? <FloatingWithSheetBridge /> : null}
-        {tab === 'sheet' ? <SheetDemo /> : null}
-        {tab === 'modal' ? <ModalDemo /> : null}
-      </View>
+      <SafeAreaInsetsContext.Provider value={bodyInsets}>
+        <View style={styles.body}>
+          {tab === 'full' ? (
+            <AiChatScreen
+              chatId={DEMO_CHAT_ID}
+              conversationId={conversationId}
+              suggestions={DEMO_SUGGESTIONS}
+              onOpenHistory={() => setTab('history')}
+            />
+          ) : null}
+          {tab === 'history' ? (
+            <AiConversationHistoryScreen
+              onBackPress={() => setTab('full')}
+              onOpenConversation={id => {
+                setConversationId(id);
+                setTab('full');
+              }}
+            />
+          ) : null}
+          {tab === 'floating' ? <FloatingWithSheetBridge /> : null}
+          {tab === 'sheet' ? <SheetDemo /> : null}
+          {tab === 'modal' ? <ModalDemo /> : null}
+        </View>
+      </SafeAreaInsetsContext.Provider>
     </SafeAreaView>
   );
 }
@@ -292,9 +318,9 @@ function DemoTree({
 export default function App() {
   const systemScheme = useColorScheme();
   const [colorScheme, setColorScheme] = useState<ColorScheme>(
-    systemScheme === 'dark' ? 'dark' : 'light'
+    initial.theme ?? (systemScheme === 'dark' ? 'dark' : 'light')
   );
-  const [tab, setTab] = useState<Tab>('full');
+  const [tab, setTab] = useState<Tab>(initial.surface);
   const [conversationId, setConversationId] = useState<string | null>(null);
 
   const swapScheme = useCallback(() => {

@@ -1,0 +1,167 @@
+---
+title: Quick start
+description: Render a full-page chat with the offline mock transport, then point it at a real backend without shipping an API key.
+sidebar:
+  order: 3
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+`expo-ai-assistant` has two layers:
+
+- **`AiAssistantProvider`** — holds the transport (how messages reach a model), theme, strings,
+  slots and callbacks. Put it around every chat tree.
+- **Surfaces** — finished UIs that read from it: `AiChatScreen`, `AiFloatingOverlay`,
+  `AiChatModalProvider` and `AiQuickAskProvider`. Each is a separate import.
+
+## A full-page chat, offline
+
+Start with `createMockTransport()`. It streams canned replies on the device, so you can see the
+UI without a backend or an API key.
+
+```tsx title="App.tsx"
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AiAssistantProvider, createMockTransport } from 'expo-ai-assistant';
+import { AiChatScreen } from 'expo-ai-assistant/full-page';
+
+// Create the transport once, outside the component.
+const transport = createMockTransport();
+
+export default function App() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <AiAssistantProvider config={{ transport }}>
+            <AiChatScreen title="Assistant" />
+          </AiAssistantProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
+  );
+}
+```
+
+This already gives you:
+
+- a **header** with a title and a new-chat button, and an **empty state** with suggestion chips,
+- **streaming replies** with a short "Thinking" panel, a **stop** button while a reply streams,
+  and **regenerate** afterwards,
+- a **tool card with a table** — ask for "a table" or "students" — and a **key/value card** for
+  "summary",
+- **follow-up chips** under the latest reply,
+- a composer that **stays above the keyboard**.
+
+<Aside>
+  `AiChatScreen` fills its parent. Render it as a screen (`flex: 1`), for example as a route in
+  Expo Router or a screen in React Navigation; `onBackPress` and `onOpenHistory` add the matching
+  header buttons.
+</Aside>
+
+## Connect a real backend
+
+Anything shipped in the app bundle can be extracted — including `EXPO_PUBLIC_*` environment
+variables. Keep the provider key on a server and let the app talk to that server.
+
+<Steps>
+
+1. **Add a server route that holds the key**
+
+   With [Expo Router API routes](https://docs.expo.dev/router/web/api-routes/) (enable server
+   output, e.g. `"web": { "output": "server" }`, and deploy with EAS Hosting or another host):
+
+   ```ts title="app/api/chat+api.ts"
+   // Runs on the server; OPENAI_API_KEY never reaches the app.
+   export async function POST(request: Request) {
+     const { messages } = await request.json();
+
+     // Authenticate your user here (session cookie, bearer token, …) before spending tokens.
+
+     const upstream = await fetch('https://api.openai.com/v1/chat/completions', {
+       method: 'POST',
+       headers: {
+         Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+         'Content-Type': 'application/json',
+       },
+       // Pin the model and limits server-side instead of trusting the client.
+       body: JSON.stringify({ model: 'gpt-4o-mini', messages, stream: true, max_tokens: 1024 }),
+     });
+
+     // Pass the SSE stream straight through.
+     return new Response(upstream.body, {
+       status: upstream.status,
+       headers: { 'Content-Type': upstream.headers.get('Content-Type') ?? 'text/event-stream' },
+     });
+   }
+   ```
+
+   Any server works — the route only has to accept the Chat Completions request and stream the
+   response back.
+
+2. **Point the transport at it**
+
+   ```tsx title="transport.ts"
+   import { createOpenAICompatibleTransport } from 'expo-ai-assistant';
+
+   export const transport = createOpenAICompatibleTransport({
+     baseUrl: 'https://your-app.expo.app/api',
+     chatPath: '/chat',
+     model: 'gpt-4o-mini',
+     // No apiKey: the server adds it. Send your own auth instead.
+     getHeaders: async () => ({ Authorization: `Bearer ${await getSessionToken()}` }),
+   });
+   ```
+
+   Pass it to the provider exactly like the mock: `config={{ transport }}`. The provider also
+   accepts the options inline as `config={{ openai: { baseUrl, chatPath, model } }}`.
+
+</Steps>
+
+<Aside type="caution">
+  `createOpenAICompatibleTransport` accepts an `apiKey` function for local prototypes against a
+  provider's API. Don't ship it: a key in the bundle is a key anyone can use. More in
+  [Keeping API keys off the device](/expo-ai-assistant/guides/api-keys/).
+</Aside>
+
+Not on OpenAI's API format? `createSseTransport` maps the events of any Server-Sent Events
+endpoint, `createAiSdkTransport` connects to a Vercel AI SDK route, and a custom `AiTransport`
+is a single `streamChat` function.
+
+## Add another surface
+
+Surfaces with the same `chatId` show one conversation. Here a modal on any screen continues the
+chat that the full page shows:
+
+```tsx
+import { AiChatModalProvider, useAiChatModal } from 'expo-ai-assistant/modal';
+
+function AskButton() {
+  // Controls only — this button does not re-render while replies stream.
+  const { open } = useAiChatModal();
+  return <Button title="Ask" onPress={() => open({ initialMessage: 'Summarize this page' })} />;
+}
+
+<AiAssistantProvider config={{ transport }}>
+  <AiChatModalProvider chatId="main" onOpenFullPage={() => navigate('Chat')}>
+    <AskButton />
+  </AiChatModalProvider>
+</AiAssistantProvider>;
+
+// The chat screen
+<AiChatScreen chatId="main" />;
+```
+
+The floating button (`AiFloatingOverlay` from `expo-ai-assistant/floating`) and the bottom sheet
+(`AiQuickAskProvider` from `expo-ai-assistant/bottom-sheet`) follow the same pattern.
+
+## Next steps
+
+- [Surfaces](/expo-ai-assistant/guides/surfaces/) — the four surfaces and how to choose between
+  them.
+- [Transports](/expo-ai-assistant/guides/transports/) — OpenAI-compatible, SSE, Vercel AI SDK,
+  custom, and the mock.
+- [Tool calls](/expo-ai-assistant/guides/tool-calls/) — tools that run on the device and custom
+  card renderers.
+- [Theming](/expo-ai-assistant/guides/theming/) — tokens, fonts, strings and slots.

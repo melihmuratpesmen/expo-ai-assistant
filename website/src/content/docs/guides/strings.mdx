@@ -1,0 +1,103 @@
+---
+title: Strings and i18n
+description: Translate or rewrite every label, placeholder and accessibility label, and localize transport error messages.
+sidebar:
+  order: 18
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every label, placeholder and accessibility label the library renders comes from `strings`.
+Defaults are English; pass any subset to override:
+
+```tsx
+<AiAssistantProvider
+  config={config}
+  strings={{
+    inputPlaceholder: 'Mesaj yazın…',
+    tableColumn: index => `Sütun ${index}`,
+    recordCount: count => `${count} kayıt`,
+  }}
+>
+  …
+</AiAssistantProvider>
+```
+
+Unset keys keep their English default. A few keys are functions, so you can handle plurals and
+interpolation: `deleteConversationMessage(title)`, `tableColumn(index)`, `itemCount(count)` and
+`recordCount(count)`.
+
+The full list of keys with defaults is in the [strings reference](/expo-ai-assistant/reference/strings/).
+
+## A complete translation
+
+Type a full object as `AiStrings` to have TypeScript tell you about missing keys:
+
+```tsx
+import { defaultStrings, type AiStrings } from 'expo-ai-assistant';
+
+export const turkish: AiStrings = {
+  ...defaultStrings,
+  assistantTitle: 'Asistan',
+  welcomeTitle: 'Merhaba!',
+  welcomeSubtitle: 'Bugün nasıl yardımcı olabilirim?',
+  inputPlaceholder: 'Mesaj yazın…',
+  send: 'Gönder',
+  stopGenerating: 'Yanıtı durdur',
+  copy: 'Kopyala',
+  copied: 'Kopyalandı',
+  itemCount: count => `${count} öğe`,
+  recordCount: count => `${count} kayıt`,
+  // …the rest of the keys
+};
+```
+
+Pick the object for the user's locale (for example with `expo-localization`) and pass it as
+`strings`. Define it at module level or memoize it.
+
+## Reading strings in your components
+
+`useAiStrings()` returns the merged strings inside the provider, so custom renderers and slots can
+reuse them. `defaultStrings` and `mergeStrings(override)` are exported as well.
+
+## What `strings` doesn't cover
+
+- **Error messages from transports.** When a transport throws, its error message is shown as-is.
+  The built-in transports use English messages for network failures ("Network error. Please try
+  again."), timeouts ("Request timed out.") and HTTP errors without a body message
+  ("Request failed (404)"); messages from the provider's error body are shown in the provider's
+  language. `strings.errorGeneric` is used only when an error has no message. Tool-card error texts
+  produced by the built-in transports (for example "Unknown tool: …" or "Tool failed") are English
+  too.
+- **Dates** in the history screen use the device's `toLocaleString()`.
+- **Numbers** in tables use `toLocaleString()`.
+- **Your data** — tool labels, suggestion labels and conversation titles come from you or your
+  backend.
+
+To localize transport errors, wrap the transport and rethrow with your own text — keeping abort
+errors untouched:
+
+```tsx
+import type { AiTransport } from 'expo-ai-assistant';
+
+export function withLocalizedErrors(
+  transport: AiTransport,
+  translate: (message: string) => string
+): AiTransport {
+  return {
+    ...transport,
+    async streamChat(params) {
+      try {
+        return await transport.streamChat(params);
+      } catch (error) {
+        if ((error as Error)?.name === 'AbortError') throw error;
+        throw new Error(translate(error instanceof Error ? error.message : String(error)));
+      }
+    },
+  };
+}
+```
+
+<Aside type="note">
+  `preparingReply` exists in `AiStrings` but no built-in component renders it in 0.3.1.
+</Aside>

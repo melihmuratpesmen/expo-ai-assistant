@@ -1,0 +1,86 @@
+---
+title: OpenAI-compatible providers
+description: Point the default transport at OpenRouter, Groq, Ollama or any other Chat Completions-compatible API with baseUrl and model.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`createOpenAICompatibleTransport` speaks the Chat Completions streaming API
+(`POST {baseUrl}/chat/completions` with `stream: true`). Any provider or gateway that implements it
+works by changing two options: `baseUrl` (the API root, including its version segment) and
+`model` (the provider's model id).
+
+| Provider | `baseUrl` | `model` |
+| --- | --- | --- |
+| OpenAI | `https://api.openai.com/v1` (default) | An OpenAI model id, e.g. `gpt-4o-mini` |
+| OpenRouter | `https://openrouter.ai/api/v1` | An OpenRouter id in `vendor/model` form, e.g. `openai/gpt-4o-mini` |
+| Groq | `https://api.groq.com/openai/v1` | A model id from Groq's model list |
+| Ollama (local) | `http://<computer-ip>:11434/v1` | The name of a model you pulled, e.g. `llama3.2` |
+
+Check each provider's documentation for current model ids.
+
+<Aside type="danger">
+  The snippets below pass `apiKey` from the app to keep them short. That is for local prototypes
+  only — in a shipped app the key must live on a server. Put the provider behind a
+  [proxy route](/expo-ai-assistant/recipes/expo-router-proxy/) (change the `fetch` URL in the route
+  to the provider's `…/chat/completions`) and keep the app pointed at your route.
+</Aside>
+
+## OpenRouter
+
+```tsx
+const transport = createOpenAICompatibleTransport({
+  baseUrl: 'https://openrouter.ai/api/v1',
+  model: 'openai/gpt-4o-mini',
+  apiKey: () => devOnlyKey,
+  // Optional app attribution headers documented by OpenRouter.
+  getHeaders: () => ({ 'HTTP-Referer': 'https://your-app.example.com', 'X-Title': 'Your App' }),
+});
+```
+
+Models that stream reasoning as `reasoning` deltas show it in the "Thinking" panel.
+
+## Groq
+
+```tsx
+const transport = createOpenAICompatibleTransport({
+  baseUrl: 'https://api.groq.com/openai/v1',
+  model: '<model id from Groq>',
+  apiKey: () => devOnlyKey,
+});
+```
+
+## Ollama (local models)
+
+Ollama serves an OpenAI-compatible API on port 11434 and needs no key:
+
+```tsx
+const transport = createOpenAICompatibleTransport({
+  baseUrl: 'http://192.168.1.20:11434/v1', // your computer's LAN address
+  model: 'llama3.2',
+});
+```
+
+- The app runs on a phone or emulator, so `localhost` is the device itself. Use your computer's LAN
+  address on a physical device, `10.0.2.2` from the Android emulator; the iOS Simulator can use
+  `localhost`.
+- To accept connections from other devices, start Ollama listening on all interfaces
+  (`OLLAMA_HOST=0.0.0.0 ollama serve`).
+- Plain `http://` is fine for local development; release builds may block cleartext traffic.
+
+## Options worth knowing
+
+- **`systemPrompt`** — prepended to every request.
+- **`temperature`**, **`extraBody`** — `extraBody` is merged into the request body last, for
+  provider-specific fields (`max_tokens`, `top_p`, routing options, …). It can also be a function
+  of the request.
+- **`includeUsage`** — asks for token usage with `stream_options.include_usage`. Not every
+  compatible provider supports it; leave it off if requests fail.
+- **Reasoning** — `reasoning_content` deltas (DeepSeek-style) and `reasoning` deltas
+  (OpenRouter-style) both show in the "Thinking" panel.
+- **`tools`** — tool calling needs a model and provider that support Chat Completions `tools`.
+- **`chatPath`** — for gateways whose endpoint isn't `/chat/completions`.
+
+All options are in the [transports reference](/expo-ai-assistant/reference/transports/).

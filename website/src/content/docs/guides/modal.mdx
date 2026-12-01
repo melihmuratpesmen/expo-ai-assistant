@@ -1,0 +1,89 @@
+---
+title: Modal
+description: A quick-ask chat in a React Native Modal — card or fullscreen — with no extra dependency.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`AiChatModalProvider` is the quick-ask flow without `@gorhom/bottom-sheet`: it uses React Native's
+own `Modal`. Any component below the provider opens it with `useAiChatModal()`.
+
+```tsx
+import { Button } from 'react-native';
+import { AiChatModalProvider, useAiChatModal } from 'expo-ai-assistant/modal';
+
+function AskButton() {
+  // Controls only — this button does not re-render while replies stream.
+  const { open } = useAiChatModal();
+  return <Button title="Ask" onPress={() => open({ initialMessage: 'Hello' })} />;
+}
+
+export function Screen() {
+  return (
+    <AiChatModalProvider presentation="card">
+      <AskButton />
+    </AiChatModalProvider>
+  );
+}
+```
+
+The provider must be inside `AiAssistantProvider`. Calling `useAiChatModal()` outside an
+`AiChatModalProvider` throws.
+
+## Presentation
+
+| `presentation` | Looks like | Animation | Closes on |
+| --- | --- | --- | --- |
+| `card` (default) | A rounded card over a dimmed backdrop (`surface.backdrop`), up to 88% of the screen height | Fade | Backdrop tap, close button, Android back |
+| `fullscreen` | Edge to edge, with its own safe-area-aware header | Slide | Close button, Android back |
+
+Both show the title (`title`, or `strings.assistantTitle`), a close button and — when you pass
+`onOpenFullPage` — an expand button.
+
+## Opening and closing
+
+`useAiChatModal()` returns `{ isActive, open, close, controller }`:
+
+- `open(options?)` — shows the modal. `initialMessage` is sent immediately. `reset` starts a new
+  conversation first; it defaults to `true`, or `false` when the provider has a `chatId`.
+- `close()` — hides it. Without a `chatId`, a streaming reply is stopped.
+- `controller` — the modal's conversation store.
+
+`useAiChatModalSession()` returns `{ isActive, open, close, chat }` with the live chat state — it
+re-renders on every streamed update, so keep it out of buttons.
+
+## Continuing on a full page
+
+`onOpenFullPage(conversationId)` closes the modal and gives you the conversation id:
+
+```tsx
+<AiChatModalProvider chatId="main" onOpenFullPage={() => router.push('/chat')}>
+  …
+</AiChatModalProvider>
+
+// app/chat.tsx
+<AiChatScreen chatId="main" />;
+```
+
+With the same `chatId` on both, the full page continues the same conversation — including a reply
+that is still streaming — instead of reloading it. See
+[Shared conversations](/expo-ai-assistant/guides/shared-conversations/).
+
+## Suggestions
+
+An empty conversation shows the welcome text and up to four suggestion tiles (`suggestions`,
+default `DEFAULT_SUGGESTIONS`).
+
+<Aside>
+  The modal's content is a separate native root, so the provider wraps it in its own
+  `GestureHandlerRootView` — gestures such as scrolling a wide table work on Android without any
+  setup on your side.
+</Aside>
+
+## Using the body elsewhere
+
+`AiChatModalBody` (the modal's message list and composer) is exported too. It reads the
+conversation from `useAiChatModal()`, so it only works inside `AiChatModalProvider`. All props are
+in the [modal reference](/expo-ai-assistant/reference/modal/).

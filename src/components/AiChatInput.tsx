@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, TextInput, Pressable, type TextInputProps } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import {
+  Platform,
+  StyleSheet,
+  View,
+  TextInput,
+  Pressable,
+  type NativeSyntheticEvent,
+  type TextInputKeyPressEventData,
+  type TextInputProps,
+} from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAiTheme } from '../theme/AiThemeContext';
 import { useAiStrings } from '../i18n/AiStringsContext';
 import { spacing, radius, fontSize } from '../theme/tokens';
+import { isWebSubmitKey, useWebInputFocus, webTextInputStyle } from './webTextInput';
 
 export interface AiChatInputProps {
   onSend: (text: string) => void;
@@ -55,6 +65,8 @@ export const AiChatInput: React.FC<AiChatInputProps> = ({
   const value = isControlled ? controlledValue : ownValue;
   const Input = TextInputComponent ?? TextInput;
   const placeholder = placeholderProp ?? strings.inputPlaceholder;
+  // Web: the border takes the primary colour while focused, in place of the browser outline.
+  const webFocus = useWebInputFocus(textInputProps?.onFocus, textInputProps?.onBlur);
 
   const setValue = (text: string) => {
     if (!isControlled) setOwnValue(text);
@@ -70,13 +82,24 @@ export const AiChatInput: React.FC<AiChatInputProps> = ({
     setValue('');
   };
 
+  // Web: a multiline field never fires onSubmitEditing, so Enter would only add a newline.
+  // Enter sends like the send button; Shift+Enter and IME composition keep the default.
+  const handleWebKeyPress = (event: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
+    textInputProps?.onKeyPress?.(event);
+    if (!isWebSubmitKey(event) || event.isDefaultPrevented?.()) return;
+    event.preventDefault();
+    handleSend();
+  };
+
   return (
     <View
       style={[
         styles.container,
         {
           backgroundColor: theme.colors.surface.input,
-          borderColor: theme.colors.border.DEFAULT,
+          borderColor: webFocus.focused
+            ? theme.colors.primary.DEFAULT
+            : theme.colors.border.DEFAULT,
         },
       ]}
     >
@@ -86,6 +109,7 @@ export const AiChatInput: React.FC<AiChatInputProps> = ({
         style={[
           styles.input,
           { color: theme.colors.text.DEFAULT, fontFamily: theme.fontFamily.regular },
+          webTextInputStyle(),
           textInputProps?.style,
         ]}
         value={value}
@@ -95,6 +119,9 @@ export const AiChatInput: React.FC<AiChatInputProps> = ({
         multiline
         autoFocus={autoFocus}
         onSubmitEditing={handleSend}
+        onKeyPress={Platform.OS === 'web' ? handleWebKeyPress : textInputProps?.onKeyPress}
+        onFocus={webFocus.onFocus}
+        onBlur={webFocus.onBlur}
         editable={!disabled}
         maxLength={maxLength}
       />

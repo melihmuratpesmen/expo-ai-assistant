@@ -1,0 +1,117 @@
+---
+title: Theming
+description: Light and dark color schemes, color token overrides, fonts, and using the theme in your own components.
+sidebar:
+  order: 17
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## Light and dark
+
+`colorScheme` on `AiAssistantProvider` picks the base theme. It defaults to `'light'` and does
+**not** follow the system by itself — pass the scheme you use:
+
+```tsx
+import { useColorScheme } from 'react-native';
+
+export function Root({ children }: { children: React.ReactNode }) {
+  const scheme = useColorScheme();
+  return (
+    <AiAssistantProvider config={config} colorScheme={scheme === 'dark' ? 'dark' : 'light'}>
+      {children}
+    </AiAssistantProvider>
+  );
+}
+```
+
+The base themes are exported as `lightTheme` and `darkTheme`. Their primary color is `#0166FE`
+(light) and `#3B82F6` (dark).
+
+## Overriding tokens
+
+`theme` is merged over the chosen base theme, group by group — override only what you need:
+
+```tsx
+import type { AiThemeOverride } from 'expo-ai-assistant';
+
+const brand: AiThemeOverride = {
+  colors: {
+    primary: { DEFAULT: '#7C3AED' }, // user bubbles follow primary unless set explicitly
+    bubble: { assistant: '#F5F3FF' },
+    surface: { input: '#F9FAFB', code: '#EEF2FF' },
+  },
+  fontFamily: { regular: 'Inter', semibold: 'Inter-SemiBold', mono: 'JetBrainsMono' },
+};
+
+<AiAssistantProvider config={config} theme={brand}>…</AiAssistantProvider>;
+```
+
+The same override applies to both schemes. For different values per scheme, choose the object
+yourself:
+
+```tsx
+<AiAssistantProvider
+  config={config}
+  colorScheme={scheme}
+  theme={scheme === 'dark' ? brandDark : brandLight}
+/>
+```
+
+<Aside type="caution">
+  Define overrides outside the component or memoize them. A new object on every render rebuilds
+  the theme and re-renders every themed component.
+</Aside>
+
+### Bubbles follow your brand
+
+Unless you set them explicitly:
+
+- `bubble.user` follows an overridden `primary.DEFAULT`
+- `bubble.userText` follows an overridden `primary.onPrimary`
+- `bubble.assistantText` follows an overridden `text.DEFAULT`
+
+## Color tokens
+
+| Group | Keys | Used for |
+| --- | --- | --- |
+| `bg` | `DEFAULT` | Screen, sheet, modal and panel backgrounds |
+| `text` | `DEFAULT`, `300`, `400`, `500` | Text; `300`–`500` are progressively stronger muted tones |
+| `border` | `DEFAULT`, `subtle` | Outlines and dividers; `subtle` for hairlines inside cards and tables |
+| `surface` | `raised`, `card`, `input`, `code`, `subtle`, `stripe`, `backdrop` | Suggestion tiles and history cards; tool cards and metric blocks; the input field; code; table headers and the reasoning panel; alternate table rows; the modal backdrop |
+| `bubble` | `user`, `userText`, `assistant`, `assistantText` | Message bubbles |
+| `primary` | `DEFAULT`, `600`, `onPrimary`, `subtle` | Accent, send button, FAB (`600` while active), icons on primary, tinted backgrounds |
+| `error`, `success`, `warning`, `info` | `DEFAULT`, `subtle` | Status colors (errors, stop button, tool status, alerts) |
+
+Default values for both schemes are in the [theme reference](/expo-ai-assistant/reference/theme/).
+
+## Fonts
+
+`fontFamily` has `regular`, `medium`, `semibold` and `mono` (code). Defaults are `System`, and
+Menlo (iOS) / `monospace` (others) for code. Load custom fonts in your app first (for example with
+`expo-font`), then pass their names.
+
+## Using the theme in your components
+
+`useAiTheme()` returns the merged theme inside the provider — handy for custom renderers and
+slots so they match the chat:
+
+```tsx
+import { Text } from 'react-native';
+import { useAiTheme, type AiToolRenderer } from 'expo-ai-assistant';
+
+const PriceCard: AiToolRenderer = ({ data }) => {
+  const theme = useAiTheme();
+  return <Text style={{ color: theme.colors.primary.DEFAULT }}>{String(data)}</Text>;
+};
+```
+
+`theme.meta.isDark` tells you which base is active. The layout scales the library uses are
+exported too: `spacing`, `radius`, `fontSize` and `defaultFontFamily`. `mergeTheme(base, override)`
+builds a theme the same way the provider does.
+
+## Beyond tokens
+
+For bigger changes, replace pieces of the UI with [slots](/expo-ai-assistant/reference/provider/)
+(`renderMessage`, `renderInput`, `renderEmpty`, …) or build your own layout
+[headless](/expo-ai-assistant/guides/headless/).

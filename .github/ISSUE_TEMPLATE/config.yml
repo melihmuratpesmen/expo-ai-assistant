@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and general feedback
+    url: https://github.com/melihmuratpesmen/expo-ai-assistant/issues/13
+    about: Ideas, missing features, what you're building — comment on the pinned feedback issue.
+  - name: Documentation and live demo
+    url: https://melihmuratpesmen.github.io/expo-ai-assistant/
+    about: Guides, API reference and the live web demo.
+  - name: Report a security vulnerability
+    url: https://github.com/melihmuratpesmen/expo-ai-assistant/blob/main/SECURITY.md
+    about: Please report security issues privately by email, not in a public issue.

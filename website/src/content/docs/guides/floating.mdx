@@ -1,0 +1,103 @@
+---
+title: Floating button
+description: A draggable assistant button with a quick input bubble and a compact chat panel, on top of any screen.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`AiFloatingOverlay` puts a draggable assistant button (FAB) on top of your screen. Tapping it opens
+a quick input bubble; sending opens a compact chat panel next to the button.
+
+```tsx
+import { View } from 'react-native';
+import { AiFloatingOverlay } from 'expo-ai-assistant/floating';
+
+export function HomeScreen() {
+  return (
+    <View style={{ flex: 1 }}>
+      {/* …your screen… */}
+      <AiFloatingOverlay />
+    </View>
+  );
+}
+```
+
+The overlay fills its parent (absolutely positioned) and lets touches through everywhere except
+its own controls, so render it as the **last child of a full-screen container**, inside
+`AiAssistantProvider`. Its button is kept inside the overlay's bounds.
+
+## Interactions
+
+| Gesture | Result |
+| --- | --- |
+| Tap the button | Opens / closes the quick input bubble |
+| Send from the bubble | Opens the chat panel and sends the text |
+| Expand icon in the bubble | Opens the chat panel; a typed draft is sent |
+| Long-press the button | Opens the chat panel |
+| Drag the button | Moves it; on release it snaps to the nearest left or right edge |
+| Tap outside | Closes the bubble and the panel |
+
+The bubble keeps its draft only while it is open. The panel's close button (or a tap outside)
+closes it and stops a streaming reply — unless the overlay has a `chatId`, in which case the
+reply keeps going for the other surfaces.
+
+## The chat panel
+
+The built-in panel is a compact card (up to 360 pt wide, 420 pt tall) anchored above the button.
+It has a title (`strings.assistantTitle`), a close button and — when you pass `onOpenFullPage` —
+an expand button:
+
+```tsx
+<AiFloatingOverlay onOpenFullPage={conversationId => openChatScreen(conversationId)} />
+```
+
+`onOpenFullPage` receives the panel's current `conversationId` (or `null` before the first reply).
+To continue the same live conversation on the full page instead of reloading it, give both the same
+`chatId` — see [Shared conversations](/expo-ai-assistant/guides/shared-conversations/).
+
+Without a `chatId`, each opening of the panel starts a new conversation. The panel shows no
+suggestion tiles; its empty state is a single line (`strings.emptyFloatingPrompt`), and the
+`renderEmpty` slot replaces it like on every other surface.
+
+## Opening another surface instead
+
+Pass `onExpand` and the overlay hands the draft to you instead of opening its panel. It is called
+when the user sends from the bubble, taps expand, or long-presses the button:
+
+```tsx
+<AiFloatingOverlay onExpand={draft => open({ initialMessage: draft })} />
+```
+
+`draft` is the trimmed text, or `undefined` when the bubble was empty. Wire it to a sheet, a modal
+or a full page — [Composing surfaces](/expo-ai-assistant/guides/composing-surfaces/) has complete
+examples.
+
+## Hiding the button
+
+`visible={false}` renders nothing — useful for screens where the assistant should not appear, or
+for feature flags and permissions:
+
+```tsx
+<AiFloatingOverlay visible={user.canUseAssistant} />
+```
+
+## Keyboard
+
+While the bubble is open, it moves up together with the button when the keyboard appears; the
+panel lifts itself so it stays above the keyboard. On Android the overlay keeps its full-height layout while the
+keyboard is open, so the button does not jump. See
+[Keyboard handling](/expo-ai-assistant/guides/keyboard/).
+
+<Aside type="note">
+  The button's position is not persisted between launches yet — it starts at its default spot
+  (bottom right) each time. This is listed as deferred work.
+</Aside>
+
+## Building your own floating UI
+
+The pieces are exported from `expo-ai-assistant/floating`: `AiFloatingButton`, `AiInputBubble`,
+`AiFloatingChatPanel` and the position helpers (`AI_BUTTON_SIZE`, `AI_BUTTON_BOTTOM_OFFSET`,
+`getDefaultAiButtonPosition`). `AiFloatingChatPanel` accepts a `controller` to show an existing
+conversation. Props are in the [floating reference](/expo-ai-assistant/reference/floating/).

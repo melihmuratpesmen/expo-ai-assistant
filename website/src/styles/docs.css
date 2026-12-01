@@ -1,0 +1,67 @@
+/* Brand: blue #0166FE (light) / #3B82F6 (dark), Inter + JetBrains Mono */
+:root {
+  --sl-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --sl-color-accent-low: #0b2350;
+  --sl-color-accent: #3b82f6;
+  --sl-color-accent-high: #bfdbfe;
+
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #eef2f8;
+  --sl-color-gray-2: #c3cbd9;
+  --sl-color-gray-3: #8b95a9;
+  --sl-color-gray-4: #5a6477;
+  --sl-color-gray-5: #374151;
+  --sl-color-gray-6: #1a2232;
+  --sl-color-black: #0b1220;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #dbeafe;
+  --sl-color-accent: #0166fe;
+  --sl-color-accent-high: #0b3b8f;
+
+  --sl-color-white: #0b1220;
+  --sl-color-gray-1: #1a2232;
+  --sl-color-gray-2: #374151;
+  --sl-color-gray-3: #5a6477;
+  --sl-color-gray-4: #8b95a9;
+  --sl-color-gray-5: #c3cbd9;
+  --sl-color-gray-6: #eef2f8;
+  --sl-color-gray-7: #f6f8fb;
+  --sl-color-black: #ffffff;
+}
+
+.site-title {
+  font-size: var(--sl-text-xl);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--sl-color-white);
+}
+
+.sl-markdown-content h1,
+.sl-markdown-content h2,
+.sl-markdown-content h3,
+h1#_top {
+  letter-spacing: -0.02em;
+}
+
+/* Wide, readable tables in reference pages */
+.sl-markdown-content table {
+  display: table;
+  width: 100%;
+  font-size: var(--sl-text-sm);
+}
+.sl-markdown-content table code {
+  white-space: nowrap;
+}
+
+/* Demo embeds inside docs pages */
+.demo-frame {
+  width: 100%;
+  height: 640px;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 1rem;
+  background: var(--sl-color-black);
+}

@@ -1,0 +1,75 @@
+---
+title: Shared conversations
+description: Give surfaces the same chatId to show one conversation — continue from a modal on the full page without reloading or stopping the reply.
+sidebar:
+  order: 13
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+By default every surface owns its conversation: the sheet starts fresh each time it opens, and
+closing it stops the reply. Give surfaces the same `chatId` and they show **one** conversation
+instead.
+
+```tsx
+<AiChatModalProvider chatId="main" onOpenFullPage={() => router.push('/chat')}>
+  …
+</AiChatModalProvider>
+
+// app/chat.tsx
+<AiChatScreen chatId="main" />;
+```
+
+Now "open full page" from the modal continues the same conversation — including a reply that is
+still streaming — and closing the modal does not stop it.
+
+## Where `chatId` is accepted
+
+- `AiChatScreen`
+- `AiChatModalProvider`
+- `AiQuickAskProvider`
+- `AiFloatingOverlay` (its built-in panel)
+- `useAiChat({ chatId })` and `useAiChatController({ chatId })` for your own components
+
+## How it behaves
+
+- **Lifetime.** A shared conversation is created on first use and lives as long as
+  `AiAssistantProvider` — unmounting a screen doesn't end it.
+- **Opening continues.** `open()` on a modal or sheet with a `chatId` keeps the conversation;
+  pass `open({ reset: true })` to start over. Without a `chatId`, `open()` starts a new
+  conversation unless you pass `reset: false`.
+- **Closing doesn't stop.** Closing a modal, sheet or floating panel with a `chatId` leaves a
+  streaming reply running for the other surfaces.
+- **The floating panel** with a `chatId` doesn't start a new conversation each time it opens.
+- **New chat** on the full page (or `controller.startNewConversation()`) clears the shared
+  conversation for every surface using that id.
+
+## Loading a saved conversation into a shared one
+
+`AiChatScreen chatId="main" conversationId={id}` loads `id` through the transport's `getHistory`
+into the shared conversation. If the shared conversation is already showing that id — because the
+user just chatted in a modal with the same `chatId` — nothing is reloaded, so a streaming reply is
+not interrupted.
+
+## Sending from anywhere
+
+Any component can talk to a shared conversation without subscribing to its updates:
+
+```tsx
+import { Button } from 'react-native';
+import { useAiChatController } from 'expo-ai-assistant';
+
+function SummarizeButton() {
+  const controller = useAiChatController({ chatId: 'main' }); // no re-renders while streaming
+  return (
+    <Button title="Summarize this page" onPress={() => void controller.sendMessage('Summarize this page')} />
+  );
+}
+```
+
+`sendMessage` is ignored while a reply is streaming or when the text is blank.
+
+<Aside type="tip">
+  Use one `chatId` per "conversation the user thinks of as one". Surfaces that should stay
+  independent — say, a quick-ask sheet for one-off questions — simply don't get a `chatId`.
+</Aside>

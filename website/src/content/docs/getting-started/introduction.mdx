@@ -1,0 +1,85 @@
+---
+title: Introduction
+description: What expo-ai-assistant is, what it does, and when it is (and isn't) the right tool.
+sidebar:
+  order: 1
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+**expo-ai-assistant** is an AI chat UI kit for Expo and React Native. It ships finished chat
+surfaces — a full-page screen, a floating button, a bottom sheet and a modal — over one shared
+core, and leaves the model and the backend to you.
+
+You pick a transport (an OpenAI-compatible API behind your proxy, any SSE endpoint, a Vercel AI
+SDK route or your own code), put `AiAssistantProvider` around your app, and render a surface:
+
+```tsx
+<AiAssistantProvider config={{ transport }}>
+  <AiChatScreen />
+</AiAssistantProvider>
+```
+
+<LinkCard
+  title="Open the live demo"
+  description="All four surfaces with the offline mock transport: streaming replies, a tool card with a table, follow-up chips. No API key involved."
+  href="/expo-ai-assistant/demo/"
+/>
+
+## What you get
+
+<CardGrid>
+  <Card title="Four surfaces" icon="phone">
+    `AiChatScreen` (plus a history screen), `AiFloatingOverlay`, `AiChatModalProvider` and
+    `AiQuickAskProvider` (bottom sheet). Each is its own entry point — only
+    `expo-ai-assistant/bottom-sheet` imports `@gorhom/bottom-sheet`.
+  </Card>
+  <Card title="Bring your own backend" icon="server">
+    OpenAI-compatible Chat Completions, any Server-Sent Events API, Vercel AI SDK UI message
+    streams, or a custom `AiTransport`. A mock transport for demos and tests, and optional
+    on-device history with `withLocalHistory`.
+  </Card>
+  <Card title="Streaming" icon="random">
+    Tokens are applied once per frame, bubbles are memoized, and the list sticks to the bottom
+    while you are there. Stop, regenerate, and a "Thinking" panel for reasoning deltas.
+  </Card>
+  <Card title="Tool calls" icon="puzzle">
+    OpenAI tool calling that runs on the device, tool cards, arrays rendered as a paginated table,
+    objects as a key/value list, and your own card bodies by tool name or `type`.
+  </Card>
+  <Card title="Chat UX" icon="comment-alt">
+    Retry, edit & resend, 👍 / 👎 feedback, follow-up suggestion chips, app context sent with
+    every request, composer accessories, and one conversation shared across surfaces by `chatId`.
+  </Card>
+  <Card title="Design" icon="setting">
+    Light and dark theme tokens, custom fonts, every visible and accessibility label in
+    `strings`, render slots, lifecycle callbacks — or go headless with the hooks and primitives.
+  </Card>
+</CardGrid>
+
+## When to use it
+
+- You want an **AI assistant inside an Expo or React Native app** and would rather not build the
+  message list, streaming, composer, keyboard handling and tool cards yourself.
+- You **control the backend** — your own API, a proxy in front of an OpenAI-compatible provider,
+  or a Vercel AI SDK route — and want the app to stay vendor-neutral.
+- You want **more than one way in**: a floating button that hands off to a sheet, a modal on one
+  screen, a full chat screen elsewhere, all continuing the same conversation.
+
+## When something else fits better
+
+- **You want to draw every pixel yourself** and only need state and networking — a headless chat
+  hook such as the Vercel AI SDK's `useChat` gives you that. (If your backend already uses the AI
+  SDK, `createAiSdkTransport` connects this kit to the same route.)
+- **Person-to-person messaging** rather than an assistant — a general chat UI library is a better
+  starting point.
+
+See the [comparison](/expo-ai-assistant/comparison/) for a feature-by-feature look.
+
+## Stability
+
+The package is `0.x`: the API is settling and breaking changes are possible before `1.0`. They
+are called out in the
+[changelog](https://github.com/melihmuratpesmen/expo-ai-assistant/blob/main/CHANGELOG.md),
+with migration notes. It is tested with Expo SDK 54 (React Native 0.81, iOS) and Expo SDK 58
+(React Native 0.88, iOS and Android).

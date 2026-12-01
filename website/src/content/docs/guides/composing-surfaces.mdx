@@ -1,0 +1,118 @@
+---
+title: Composing surfaces
+description: Hand the floating button's draft to a bottom sheet, a modal or a full page, and move between surfaces without losing the conversation.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Surfaces don't import each other — the floating entry knows nothing about the sheet or the modal.
+You connect them in your app with two props:
+
+- `onExpand(draft)` on `AiFloatingOverlay` — the overlay hands you the draft instead of opening its
+  own panel.
+- `onOpenFullPage(conversationId)` on the sheet, the modal and the floating panel — the surface
+  closes and you navigate.
+
+## Floating → bottom sheet
+
+The component that calls `useAiQuickAsk()` must be rendered inside `AiQuickAskProvider`:
+
+```tsx
+import { AiFloatingOverlay } from 'expo-ai-assistant/floating';
+import { AiQuickAskProvider, useAiQuickAsk } from 'expo-ai-assistant/bottom-sheet';
+
+function FloatingToSheet() {
+  const { open } = useAiQuickAsk();
+  return <AiFloatingOverlay onExpand={draft => open({ initialMessage: draft })} />;
+}
+
+export function Root({ children }: { children: React.ReactNode }) {
+  return (
+    <AiQuickAskProvider>
+      {children}
+      <FloatingToSheet />
+    </AiQuickAskProvider>
+  );
+}
+```
+
+`open({ initialMessage: undefined })` simply opens the sheet, so an empty bubble or a long-press
+opens it without sending anything.
+
+## Floating → modal
+
+Same pattern with the modal's hook:
+
+```tsx
+import { AiFloatingOverlay } from 'expo-ai-assistant/floating';
+import { useAiChatModal } from 'expo-ai-assistant/modal';
+
+function FloatingToModal() {
+  const { open } = useAiChatModal();
+  return <AiFloatingOverlay onExpand={draft => open({ initialMessage: draft })} />;
+}
+```
+
+## Floating → full page
+
+`AiChatScreen` has no "initial message" prop. Send the draft through a shared conversation and
+navigate to a screen that shows it:
+
+```tsx
+import { router } from 'expo-router';
+import { useAiChatController } from 'expo-ai-assistant';
+import { AiFloatingOverlay } from 'expo-ai-assistant/floating';
+
+function FloatingToFullPage() {
+  // The shared "main" conversation; this component does not re-render while it streams.
+  const controller = useAiChatController({ chatId: 'main' });
+  return (
+    <AiFloatingOverlay
+      onExpand={draft => {
+        if (draft) void controller.sendMessage(draft);
+        router.push('/chat');
+      }}
+    />
+  );
+}
+
+// app/chat.tsx
+<AiChatScreen chatId="main" />;
+```
+
+## Sheet or modal → full page
+
+Give both surfaces the same `chatId` and navigate in `onOpenFullPage`. The full page then
+continues the same conversation, including a reply that is still streaming:
+
+```tsx
+<AiChatModalProvider chatId="main" onOpenFullPage={() => router.push('/chat')}>
+  …
+</AiChatModalProvider>
+```
+
+Without a shared `chatId`, use the `conversationId` argument instead —
+`<AiChatScreen conversationId={id} />` loads it through the transport's `getHistory` (see
+[Conversation history](/expo-ai-assistant/guides/conversation-history/)).
+
+## Using several surfaces at once
+
+The providers nest freely. The example app wraps its screens in both:
+
+```tsx
+<AiAssistantProvider config={config}>
+  <AiQuickAskProvider onOpenFullPage={openFull}>
+    <AiChatModalProvider chatId="demo" onOpenFullPage={openFull}>
+      <Screens />
+    </AiChatModalProvider>
+  </AiQuickAskProvider>
+</AiAssistantProvider>
+```
+
+<Aside type="tip">
+  Each surface without a `chatId` has its own conversation. Add the same `chatId` only where you
+  want the user to see one continuous chat — see
+  [Shared conversations](/expo-ai-assistant/guides/shared-conversations/).
+</Aside>

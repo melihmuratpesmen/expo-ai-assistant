@@ -1,0 +1,121 @@
+---
+title: Expo Router API route proxy
+description: Keep the provider key on the server with an Expo Router API route that streams OpenAI-compatible responses through to the app.
+sidebar:
+  order: 1
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+An [Expo Router API route](https://docs.expo.dev/router/web/api-routes/) runs on a server, so it can
+hold the provider key and pass the streamed reply straight through. The app keeps using the
+default OpenAI-compatible transport — only `baseUrl` changes.
+
+<Steps>
+
+1. **Enable server output** in your app config, so API routes are deployed with the app:
+
+   ```json title="app.json"
+   {
+     "expo": {
+       "web": { "output": "server" }
+     }
+   }
+   ```
+
+2. **Add the route.** It runs on the server; `OPENAI_API_KEY` never reaches the app.
+
+   ```ts title="app/api/chat+api.ts"
+   export async function POST(request: Request) {
+     // Authenticate your user here (session cookie, bearer token, …) before spending tokens.
+     const user = await getUserFromRequest(request);
+     if (!user) return new Response('Unauthorized', { status: 401 });
+
+     const { messages, tools, tool_choice } = await request.json();
+
+     const upstream = await fetch('https://api.openai.com/v1/chat/completions', {
+       method: 'POST',
+       headers: {
+         Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+         'Content-Type': 'application/json',
+       },
+       // Pin the model and limits server-side instead of trusting the client.
+       body: JSON.stringify({
+         model: 'gpt-4o-mini',
+         messages,
+         tools, // only needed if the app uses on-device tools
+         tool_choice,
+         stream: true,
+         max_tokens: 1024,
+       }),
+     });
+
+     // Pass the SSE stream straight through.
+     return new Response(upstream.body, {
+       status: upstream.status,
+       headers: { 'Content-Type': upstream.headers.get('Content-Type') ?? 'text/event-stream' },
+     });
+   }
+   ```
+
+   `getUserFromRequest` stands for your own auth check.
+
+3. **Point the transport at the route** and send your user's credentials instead of a key:
+
+   ```tsx
+   import { AiAssistantProvider } from 'expo-ai-assistant';
+   import { AiChatScreen } from 'expo-ai-assistant/full-page';
+
+   export default function ChatRoute() {
+     return (
+       <AiAssistantProvider
+         config={{
+           openai: {
+             baseUrl: 'https://your-app.expo.app/api',
+             chatPath: '/chat', // → POST https://your-app.expo.app/api/chat
+             model: 'gpt-4o-mini', // the route pins its own model anyway
+             getHeaders: async () => ({ Authorization: `Bearer ${await getSessionToken()}` }),
+           },
+         }}
+       >
+         <AiChatScreen />
+       </AiAssistantProvider>
+     );
+   }
+   ```
+
+4. **Deploy** with [EAS Hosting](https://docs.expo.dev/eas/hosting/introduction/) or another host
+   that runs Expo server output, and set `OPENAI_API_KEY` as a server-side environment variable
+   there — never as an `EXPO_PUBLIC_*` variable.
+
+</Steps>
+
+## What the app sends
+
+The transport posts a Chat Completions body: `model`, `stream: true`, `messages` (system prompt,
+app context, prior turns and the new message) and, when configured, `temperature`, `tools`,
+`tool_choice`, `stream_options` and your `extraBody`. The route above forwards only `messages`,
+`tools` and `tool_choice` and decides the rest itself. Forward other fields deliberately:
+
+- `stream_options: { include_usage: true }` if you want token `usage` on replies
+  (`includeUsage: true` on the transport).
+- Nothing else is required for streaming, reasoning or tool calls.
+
+## Errors and auth
+
+- A `401` from the route calls the transport's `onUnauthorized` and fails the reply with the
+  response text ("Unauthorized" above).
+- Upstream errors keep their status and body, so the user sees the provider's message (for
+  example "Incorrect API key provided.") instead of a generic one.
+
+<Aside type="tip">
+  Limit what a request may cost on the server: cap `max_tokens`, trim very long `messages` arrays,
+  and rate-limit per user. The client is not a trust boundary.
+</Aside>
+
+## During development
+
+`npx expo start` serves API routes from the development server. A physical phone (or the Android
+emulator) can't reach your computer as `localhost`, so point `baseUrl` at the dev server's LAN address (shown when it
+starts) while developing, and at your deployed URL in builds — for example from an
+`EXPO_PUBLIC_API_URL` variable. A URL isn't a secret; the key is.

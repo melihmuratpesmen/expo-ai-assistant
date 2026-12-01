@@ -1,0 +1,87 @@
+name: Bug report
+description: Something in expo-ai-assistant doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! A minimal code snippet makes a bug much faster to fix.
+        Please remove API keys, tokens and private conversation content from snippets and logs.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Code or steps to reproduce
+      description: The `AiAssistantProvider` config, the transport and the surface you render are usually enough.
+      render: tsx
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      description: Which surface shows the problem?
+      multiple: true
+      options:
+        - Full page (AiChatScreen)
+        - Floating (AiFloatingOverlay)
+        - Bottom sheet (AiQuickAskProvider)
+        - Modal (AiChatModalProvider)
+        - Headless (AiChatController / useAiChat)
+        - Not specific to a surface
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      options:
+        - OpenAI-compatible (createOpenAICompatibleTransport)
+        - SSE (createSseTransport)
+        - Vercel AI SDK (createAiSdkTransport)
+        - Mock (createMockTransport)
+        - Custom transport
+        - Not related to the transport
+  - type: input
+    id: version
+    attributes:
+      label: expo-ai-assistant version
+      placeholder: 0.3.1
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - iOS
+        - Android
+        - Web
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Where does the app run?
+      options:
+        - Expo Go
+        - Expo development build
+        - Bare React Native
+        - Web
+  - type: input
+    id: environment
+    attributes:
+      label: Expo SDK and related versions
+      description: Expo SDK, React Native, Reanimated, react-native-keyboard-controller and, for the bottom sheet, @gorhom/bottom-sheet.
+      placeholder: Expo SDK 58, React Native 0.88, Reanimated 4.7, keyboard-controller 1.22, @gorhom/bottom-sheet 5.2
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, screenshots or recordings

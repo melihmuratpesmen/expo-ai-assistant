@@ -1,0 +1,171 @@
+---
+title: Vercel AI SDK route
+description: Run the model, tools and follow-up suggestions on the server with the Vercel AI SDK, and render the UI message stream with createAiSdkTransport.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+If your backend uses the [Vercel AI SDK](https://ai-sdk.dev/), the app needs no custom parsing:
+`createAiSdkTransport` reads the UI message stream that `toUIMessageStreamResponse()` returns. The
+route can live anywhere that runs JavaScript on a server — an Expo Router API route, a Next.js route
+handler, or another framework.
+
+<Aside type="note">
+  The server code below uses AI SDK 5-style APIs (`streamText`, `convertToModelMessages`,
+  `toUIMessageStreamResponse`, `createUIMessageStream`). Check the AI SDK docs for the version you
+  install — names and options change between major versions.
+</Aside>
+
+## The route
+
+```ts title="app/api/chat+api.ts"
+import { openai } from '@ai-sdk/openai';
+import { convertToModelMessages, streamText, type UIMessage } from 'ai';
+
+export async function POST(request: Request) {
+  const { messages, context }: { messages: UIMessage[]; context?: Record<string, unknown> } =
+    await request.json();
+
+  const result = streamText({
+    model: openai('gpt-4o-mini'),
+    system: context ? `Context from the app (JSON): ${JSON.stringify(context)}` : undefined,
+    messages: await convertToModelMessages(messages),
+  });
+
+  return result.toUIMessageStreamResponse();
+}
+```
+
+The provider key (`OPENAI_API_KEY` for `@ai-sdk/openai`) stays on the server.
+
+## The app
+
+```tsx
+import { AiAssistantProvider, createAiSdkTransport } from 'expo-ai-assistant';
+import { AiChatScreen } from 'expo-ai-assistant/full-page';
+
+const transport = createAiSdkTransport({
+  api: 'https://your-app.expo.app/api/chat',
+  getHeaders: async () => ({ Authorization: `Bearer ${await getSessionToken()}` }),
+});
+
+export default function ChatRoute() {
+  return (
+    <AiAssistantProvider config={{ transport }}>
+      <AiChatScreen />
+    </AiAssistantProvider>
+  );
+}
+```
+
+## What the transport sends
+
+Each request is a JSON body:
+
+```ts
+interface RequestBody {
+  id: string; // chat id — stable for the whole conversation
+  messages: UIMessage[]; // prior turns + the new user message, as text parts
+  trigger: 'submit-message';
+  context?: Record<string, unknown>; // AiAssistantProvider's context, when set
+  // …plus the fields of the transport's `body` option, if any
+}
+```
+
+The first request of a conversation generates the `id`; later turns reuse it, so the server can
+use it as a conversation key. Earlier turns are sent as **text only** — tool calls and results
+from previous turns are not included.
+
+## What the transport reads
+
+| Stream part | In the app |
+| --- | --- |
+| `text-delta` | Reply text |
+| `reasoning-delta` | The "Thinking" panel |
+| `tool-input-start`, `tool-input-available` | A running tool card (title from `toolLabels`, else the tool name) |
+| `tool-output-available` | The tool card completes; `output` becomes its `frontendData` |
+| `tool-output-error`, `tool-input-error` | The tool card fails with `errorText` |
+| `data-suggestions` | Follow-up chips (`data: [{ id, label, prompt }]`) |
+| `error` | The reply fails with `errorText` |
+| `start` | Its `messageId` becomes the reply's id |
+
+Other parts are ignored.
+
+## Tools on the server
+
+Server-side tools show up as tool cards in the app. Their output is the card's data, so arrays of
+objects render as a table and objects as a key / value list — or with your own
+[renderer](/expo-ai-assistant/recipes/custom-tool-card/):
+
+```ts title="app/api/chat+api.ts"
+import { openai } from '@ai-sdk/openai';
+import { convertToModelMessages, stepCountIs, streamText, tool, type UIMessage } from 'ai';
+import { z } from 'zod';
+
+export async function POST(request: Request) {
+  const { messages }: { messages: UIMessage[] } = await request.json();
+
+  const result = streamText({
+    model: openai('gpt-4o-mini'),
+    messages: await convertToModelMessages(messages),
+    tools: {
+      getWeather: tool({
+        description: 'Current weather for a city',
+        inputSchema: z.object({ city: z.string() }),
+        execute: async ({ city }) => ({ type: 'weather', city, tempC: 21, summary: 'Sunny' }),
+      }),
+    },
+    stopWhen: stepCountIs(5), // let the model answer after the tool result
+  });
+
+  return result.toUIMessageStreamResponse();
+}
+```
+
+```tsx
+const transport = createAiSdkTransport({
+  api: 'https://your-app.expo.app/api/chat',
+  toolLabels: { getWeather: 'Weather' },
+});
+```
+
+## Follow-up suggestions
+
+Write a `data-suggestions` part into the stream. The chips appear under the reply once it is done,
+so the part can be written before or after the text:
+
+```ts title="app/api/chat+api.ts"
+import { openai } from '@ai-sdk/openai';
+import {
+  convertToModelMessages,
+  createUIMessageStream,
+  createUIMessageStreamResponse,
+  streamText,
+  type UIMessage,
+} from 'ai';
+
+export async function POST(request: Request) {
+  const { messages }: { messages: UIMessage[] } = await request.json();
+  const modelMessages = await convertToModelMessages(messages);
+
+  const stream = createUIMessageStream({
+    execute: ({ writer }) => {
+      writer.write({
+        type: 'data-suggestions',
+        data: [
+          { id: 'more', label: 'Tell me more', prompt: 'Tell me more about that.' },
+          { id: 'example', label: 'Show an example', prompt: 'Show me an example.' },
+        ],
+      });
+      const result = streamText({ model: openai('gpt-4o-mini'), messages: modelMessages });
+      writer.merge(result.toUIMessageStream());
+    },
+  });
+
+  return createUIMessageStreamResponse({ stream });
+}
+```
+
+Each suggestion needs a string `label` and `prompt`; a list in any other shape is ignored.

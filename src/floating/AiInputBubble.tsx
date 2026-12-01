@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, TextInput, Pressable, Keyboard, Dimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useAiTheme } from '../theme/AiThemeContext';
 import { useAiStrings } from '../i18n/AiStringsContext';
 import { spacing, radius, fontSize } from '../theme/tokens';
+import { useWebInputFocus, webTextInputStyle } from '../components/webTextInput';
 import { useAiKeyboardLift } from './useAiKeyboardLift';
 import { AI_BUTTON_SIZE, type AiButtonPoint, type AiOverlayLayout } from './aiButtonPosition';
 
@@ -43,6 +44,8 @@ function AiInputBubbleContent({
   const placeholder = placeholderProp ?? strings.quickAskPlaceholder;
   const inputRef = useRef<TextInput>(null);
   const [value, setValue] = React.useState('');
+  // Web: the border takes the primary colour while focused, in place of the browser outline.
+  const webFocus = useWebInputFocus();
 
   const anchorY = useSharedValue(anchor.y);
 
@@ -94,7 +97,9 @@ function AiInputBubbleContent({
           left: layout.left,
           top: layout.top,
           backgroundColor: theme.colors.surface.raised,
-          borderColor: theme.colors.border.DEFAULT,
+          borderColor: webFocus.focused
+            ? theme.colors.primary.DEFAULT
+            : theme.colors.border.DEFAULT,
         },
       ]}
     >
@@ -103,6 +108,7 @@ function AiInputBubbleContent({
         style={[
           styles.input,
           { color: theme.colors.text.DEFAULT, fontFamily: theme.fontFamily.regular },
+          webTextInputStyle(),
         ]}
         value={value}
         onChangeText={setValue}
@@ -110,6 +116,8 @@ function AiInputBubbleContent({
         placeholderTextColor={theme.colors.text[500]}
         returnKeyType="send"
         onSubmitEditing={handleSend}
+        onFocus={webFocus.onFocus}
+        onBlur={webFocus.onBlur}
         multiline={false}
       />
       <Pressable

@@ -1,0 +1,94 @@
+---
+title: Streaming
+description: How a reply streams into the UI — per-frame updates, stick-to-bottom scrolling, stopping, errors and timeouts.
+sidebar:
+  order: 9
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## The life of a reply
+
+When the user sends a message, the conversation gets the user message and an empty assistant
+message with `status: 'streaming'`. The bubble shows typing dots until the first text, content
+blocks or tool call arrive. From there:
+
+| `status` | When | What the user sees |
+| --- | --- | --- |
+| `streaming` | Reply in progress | Growing text; the "Thinking" panel opens if reasoning streams |
+| `sent` | Transport resolved | Final text, copy / feedback / regenerate actions |
+| `stopped` | User pressed stop | Partial text plus a "Stopped" caption (`strings.stoppedGenerating`) |
+| `error` | Transport threw | Partial text, or a fallback sentence (`strings.errorStream`) when there was none; **Retry** |
+
+On success, the final text from the transport's result replaces the streamed text, and the
+message gets the result's `messageId` (if any) and token `usage`.
+
+## Smooth updates
+
+Transports can call `onTextDelta` once per token. The chat controller buffers those updates and
+applies them **once per animation frame**, so a fast stream causes at most one render per frame.
+Bubbles are memoized — only the bubble whose message changed re-renders — and the composer,
+headers and "open" buttons subscribe only to the state they show, so they don't re-render per
+token.
+
+Help it along:
+
+- Pass stable `slots` and `callbacks` objects (module-level or memoized), so context changes don't
+  re-render every bubble.
+- Use `useAiChatModal()` / `useAiQuickAsk()` for buttons — they don't subscribe to the stream.
+- In custom UIs, subscribe to slices with `useAiChatSelector` (see
+  [Headless](/expo-ai-assistant/guides/headless/)).
+
+## Stick-to-bottom scrolling
+
+`AiMessageList` follows the reply while the user is at the bottom. When they scroll up to read,
+it stops following and shows a "jump to latest" button (`strings.scrollToBottom`). Sending a new
+message, choosing a suggestion or regenerating always brings the list back down. The list also
+scrolls to the end when the keyboard opens, if it was at the bottom.
+
+On a custom list, tune it with:
+
+| Prop | Default | |
+| --- | --- | --- |
+| `autoScroll` | `true` | Follow new content while at the bottom |
+| `showScrollToBottomButton` | `true` | Show the jump button after the user scrolls up |
+| `bottomThreshold` | `96` | Distance from the end (px) that still counts as "at the bottom" |
+
+## Stopping
+
+While a reply streams, the send button turns into a stop button. Stopping aborts the transport's
+`AbortSignal`, keeps whatever text has arrived and marks the message `stopped`. Late deltas, tool
+events or results from the stopped request are ignored, so sending again right away is safe.
+
+Starting a new conversation, loading another one, or closing a surface that owns its conversation
+(a sheet, modal or floating panel without `chatId`) also stops the stream.
+
+## Errors
+
+There are two ways for a transport to report a problem:
+
+- **Throw** (or reject) — the reply fails. The message text appears in the composer area, above
+  the input (in `error` color, announced politely to screen readers); the bubble keeps its partial
+  text and shows **Retry**, and `callbacks.onError` fires once.
+- **`handlers.onError(message)`** — a non-fatal warning. The message is shown, but the reply keeps
+  streaming.
+
+If the thrown error has no message, `strings.errorGeneric` is shown.
+
+## Networking under the hood
+
+The built-in OpenAI-compatible, SSE and AI SDK transports read the stream with
+`XMLHttpRequest` progress events and parse Server-Sent Events incrementally, so they work with
+React Native's networking as-is.
+
+- **Timeout** — `timeoutMs`, default 300000 (5 minutes); the error reads "Request timed out."
+- **Network failure** — "Network error. Please try again."
+- **HTTP errors** — rejected with `AiHttpError` (`status`, `body`). The message is taken from the
+  response body when possible (`error.message`, `error`, `message` or `detail` in JSON, or a short
+  plain-text body), otherwise `Request failed (<status>)`.
+- **401** — `onUnauthorized` is called before the request fails.
+
+<Aside type="note">
+  These networking messages are English and are not part of `strings`. To translate them, wrap the
+  transport — see [Strings and i18n](/expo-ai-assistant/guides/strings/).
+</Aside>
