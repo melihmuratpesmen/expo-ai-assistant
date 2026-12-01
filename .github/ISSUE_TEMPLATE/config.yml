@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation and live demo
+    url: https://melihmuratpesmen.github.io/expo-ai-assistant/
+    about: Guides, API reference and the live web demo.
+  - name: Report a security vulnerability
+    url: https://github.com/melihmuratpesmen/expo-ai-assistant/blob/main/SECURITY.md
+    about: Please report security issues privately by email, not in a public issue.

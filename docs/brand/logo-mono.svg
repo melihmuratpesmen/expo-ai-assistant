@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" fill="none">
+  <title>expo-ai-assistant</title>
+  <!-- Chat bubble with a tail; the two sparkles are cut out (counter-clockwise subpaths, nonzero fill). -->
+  <path
+    fill="currentColor"
+    d="M23 10H41A15 15 0 0 1 56 25V29A15 15 0 0 1 41 44H23A15 15 0 0 1 8 29V25A15 15 0 0 1 23 10Z
+       M17 40H28V44C25 47.5 20.5 50.6 14.4 52.6C12.9 53.1 11.6 51.7 12.2 50.3L17 40Z
+       M30 16C28.9 22.38 25.38 25.9 19 27C25.38 28.1 28.9 31.62 30 38C31.1 31.62 34.62 28.1 41 27C34.62 25.9 31.1 22.38 30 16Z
+       M43.5 13.5C43.05 16.11 41.61 17.55 39 18C41.61 18.45 43.05 19.89 43.5 22.5C43.95 19.89 45.39 18.45 48 18C45.39 17.55 43.95 16.11 43.5 13.5Z"
+  />
+</svg>
