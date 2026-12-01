@@ -34,6 +34,7 @@ interface AiChatMessage {
   reasoning?: string;
   /** Follow-up prompts offered under the reply. */
   suggestions?: AiSuggestion[];
+  /** @deprecated Not rendered or set by the library; will be removed. */
   actions?: AiActionProposalRaw[];
   functionCalls?: AiFunctionCall[];
   /** The user's rating of an assistant reply. */

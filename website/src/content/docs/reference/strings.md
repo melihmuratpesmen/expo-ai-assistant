@@ -23,7 +23,7 @@ Pass any subset as `strings` on `AiAssistantProvider`; unset keys keep the defau
 | `emptyFloatingPrompt` | `Ask a question...` | Floating panel empty state |
 | `disclaimer` | `AI can make mistakes. Verify important information.` | Under the composer |
 | `emptyHistory` | `No conversations yet.` | History screen |
-| `preparingReply` | `Preparing a reply...` | Not rendered by built-in components in 0.3.1 |
+| `preparingReply` | `Preparing a reply...` | **Deprecated** — no built-in component renders it |
 
 ## Composer
 
@@ -80,6 +80,7 @@ Pass any subset as `strings` on `AiAssistantProvider`; unset keys keep the defau
 | `errorGeneric` | `Something went wrong.` | When a failed request's error has no message |
 | `errorHistory` | `Could not load history.` | When loading a conversation fails without a message |
 | `errorSessions` | `Could not load conversations.` | When loading the history list fails without a message |
+| `errorDeleteConversation` | `Could not delete the conversation.` | Alert title when deleting from the history screen fails |
 | `errorStream` | `Sorry, something went wrong while generating a reply. Please try again.` | Bubble of a failed reply that produced no text |
 
 ## Accessibility labels

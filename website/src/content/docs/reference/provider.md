@@ -47,7 +47,7 @@ A `transport` should be created once (module level or `useMemo`).
 | `onStreamStart` | `(conversationId: string \| null) => void` | Right after `onMessageSent` |
 | `onStreamEnd` | `(conversationId: string \| null) => void` | The request settled (success, error or stop) |
 | `onMessageComplete` | `(message: AiChatMessage) => void` | A reply finished successfully |
-| `onError` | `(error: string) => void` | Once per failed request; history / session load errors |
+| `onError` | `(error: string) => void` | Once per failed request; history / session load errors; failed history-screen deletes |
 | `onToolComplete` | `(tool: AiFunctionCall) => void` | A tool call completed |
 | `onConversationCreated` | `(conversationId: string) => void` | The transport returned an id for a new conversation |
 | `onFeedback` | `(message: AiChatMessage, feedback: AiMessageFeedback \| null) => void` | A reply was rated; providing it shows 👍 / 👎 |
