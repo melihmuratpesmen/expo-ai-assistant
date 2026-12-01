@@ -7,6 +7,7 @@ import BottomSheet, {
   type BottomSheetFooterProps,
 } from '@gorhom/bottom-sheet';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAiChatController } from '../hooks/useAiChat';
 import { absoluteFill } from '../lib/styles';
@@ -64,6 +65,7 @@ export function AiQuickAskProvider({
 }: AiQuickAskProviderProps) {
   const theme = useAiTheme();
   const strings = useAiStrings();
+  const { top: safeTop } = useSafeAreaInsets();
   const title = titleProp ?? strings.assistantTitle;
   const controller = useAiChatController({ chatId });
   const shared = !!chatId;
@@ -182,12 +184,18 @@ export function AiQuickAskProvider({
             ref={sheetRef}
             index={initialIndex}
             snapPoints={snapPoints}
+            // The sheet host fills the screen; keep the sheet (and its header) below the
+            // status bar when the keyboard pushes it to the top.
+            topInset={safeTop}
             enablePanDownToClose
             enableHandlePanningGesture
             enableContentPanningGesture
             keyboardBehavior="interactive"
             keyboardBlurBehavior="restore"
-            android_keyboardInputMode="adjustResize"
+            // gorhom moves the sheet itself. With "adjustResize" it waits for the window to
+            // shrink, which does not happen edge-to-edge (Expo SDK 54+) or while the full-page
+            // composer holds SOFT_INPUT_ADJUST_NOTHING, so the composer stayed behind the keyboard.
+            android_keyboardInputMode="adjustPan"
             onClose={handleClose}
             backdropComponent={renderBackdrop}
             footerComponent={renderFooter}

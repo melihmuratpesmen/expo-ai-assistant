@@ -1,6 +1,6 @@
-# Example app (Expo Go · SDK 54)
+# Example app (Expo Go · SDK 58)
 
-Playground for `expo-ai-assistant`. Targets **Expo SDK 54** so it opens in the current Expo Go store build.
+Playground for `expo-ai-assistant`. Targets **Expo SDK 58** so it opens in the current Expo Go store build. Running it locally needs Node.js 22.13 or newer.
 
 Offline by default via `createMockTransport()` — no API key required.
 
@@ -49,7 +49,7 @@ From repo root:
 npm run example:go
 ```
 
-Then open with **Expo Go (SDK 54)** on the same Wi‑Fi (QR is in the terminal, not `localhost`).
+Then open with **Expo Go (SDK 58)** on the same Wi‑Fi (QR is in the terminal, not `localhost`).
 
 ## Live OpenAI-compatible backend
 
@@ -90,6 +90,7 @@ Publishes an EAS Update on channel `preview` (runtime `exposdk:54.0.0`). The REA
 
 | Problem | Fix |
 |---------|-----|
-| “Project is incompatible with this version of Expo Go” | Example is SDK **54**. Update Expo Go. |
+| “Project is incompatible with this version of Expo Go” | Example is SDK **58**. Update Expo Go. |
+| “Node.js is outdated and unsupported” | Use Node.js 22.13 or newer (`nvm use 24`) |
 | QR / connection fails on Wi‑Fi (local) | `npx expo start --go --tunnel` |
 | Blank / red box after open | Shake device → Reload; or restart Metro with `-c` |
