@@ -11,7 +11,12 @@ import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaInsetsContext,
+  SafeAreaProvider,
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import {
   AiAssistantProvider,
   createMemoryStorage,
@@ -144,6 +149,12 @@ function DemoChrome({
   const theme = useAiTheme();
   const isDark = colorScheme === 'dark';
   const mutedBg = isDark ? 'rgba(255,255,255,0.08)' : '#F3F4F6';
+  // The SafeAreaView below already pads the top, left and right edges, so the surfaces in the
+  // body (AiChatScreen / AiConversationHistoryScreen pad their headers by the safe-area top)
+  // must not add them again. The bottom inset stays for the chat footer. The sheet and modal
+  // providers sit above this component and keep the real insets.
+  const insets = useSafeAreaInsets();
+  const bodyInsets = useMemo(() => ({ ...insets, top: 0, left: 0, right: 0 }), [insets]);
 
   return (
     <SafeAreaView
@@ -217,28 +228,30 @@ function DemoChrome({
         ))}
       </View>
 
-      <View style={styles.body}>
-        {tab === 'full' ? (
-          <AiChatScreen
-            chatId={DEMO_CHAT_ID}
-            conversationId={conversationId}
-            suggestions={DEMO_SUGGESTIONS}
-            onOpenHistory={() => setTab('history')}
-          />
-        ) : null}
-        {tab === 'history' ? (
-          <AiConversationHistoryScreen
-            onBackPress={() => setTab('full')}
-            onOpenConversation={id => {
-              setConversationId(id);
-              setTab('full');
-            }}
-          />
-        ) : null}
-        {tab === 'floating' ? <FloatingWithSheetBridge /> : null}
-        {tab === 'sheet' ? <SheetDemo /> : null}
-        {tab === 'modal' ? <ModalDemo /> : null}
-      </View>
+      <SafeAreaInsetsContext.Provider value={bodyInsets}>
+        <View style={styles.body}>
+          {tab === 'full' ? (
+            <AiChatScreen
+              chatId={DEMO_CHAT_ID}
+              conversationId={conversationId}
+              suggestions={DEMO_SUGGESTIONS}
+              onOpenHistory={() => setTab('history')}
+            />
+          ) : null}
+          {tab === 'history' ? (
+            <AiConversationHistoryScreen
+              onBackPress={() => setTab('full')}
+              onOpenConversation={id => {
+                setConversationId(id);
+                setTab('full');
+              }}
+            />
+          ) : null}
+          {tab === 'floating' ? <FloatingWithSheetBridge /> : null}
+          {tab === 'sheet' ? <SheetDemo /> : null}
+          {tab === 'modal' ? <ModalDemo /> : null}
+        </View>
+      </SafeAreaInsetsContext.Provider>
     </SafeAreaView>
   );
 }
