@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.3.2
+
+Bottom sheet keyboard fixes, web composer fixes, and a documentation site with a live demo.
+
+**Fixes**
+
+- Bottom sheet, Android: the composer stayed behind the keyboard and the sheet did not move when
+  the input was focused (Expo SDK 54+ edge-to-edge, or while a full-page chat is mounted). The
+  sheet now uses gorhom's `adjustPan` keyboard mode and lifts itself above the keyboard. This also
+  applies to the sheet opened from the floating surface.
+- Bottom sheet, top safe area: with the keyboard open the sheet could rise to the top of the screen
+  and put its header under the status bar (seen on iOS). The sheet now stops below the top safe
+  area (`topInset`) wherever the top inset is non-zero: iOS, and edge-to-edge Android standalone
+  apps. Percentage snap points are measured from below the status bar, so the sheet is slightly
+  shorter on those devices.
+- Web: Enter sends the message in the chat input (full page, floating panel, bottom sheet, modal),
+  like the send button. Shift+Enter still adds a new line, and Enter during IME composition does
+  not send. Native behaviour is unchanged.
+- Web: the browser's focus outline is replaced by a themed focus cue: the chat input's and the
+  floating bubble's border take the theme's primary colour while focused (mouse or Tab).
+  `textInputProps.onFocus` / `onBlur` still run. Native behaviour is unchanged.
+- Web: the bottom-sheet composer uses a plain `TextInput`; gorhom's input threw on every blur under
+  react-native-web.
+- Icons are imported from `@expo/vector-icons/Ionicons` instead of the package root, so web exports
+  bundle only the Ionicons font. Apps whose Jest setup mocks `@expo/vector-icons` may need to mock
+  `@expo/vector-icons/Ionicons` as well.
+
+**Docs**
+
+- Documentation site: https://melihmuratpesmen.github.io/expo-ai-assistant/ (guides, recipes, API
+  reference, comparison) with a live web demo of the example app
+- README rewritten; contributing guide, code of conduct, security policy, issue and PR templates
+- Web support is experimental; see the web guide for what has been checked
+
+**Example**
+
+- Expo SDK 58; exports to web (`npm run export:web`, URL params `surface`, `theme`, `embed`)
+
 ## 0.3.1
 
 Expo SDK 58 (React Native 0.88) compatibility and Android keyboard fixes.
