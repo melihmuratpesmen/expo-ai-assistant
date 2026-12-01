@@ -76,7 +76,27 @@ Check every image before committing: no half-streamed text, no browser UI, no de
 
 ### Recordings
 
-<!-- MEDIA_RECORDINGS -->
+`media/demo-{full-page,floating,sheet,modal}.{gif,mp4}` are recorded from the example in Expo Go
+on an iOS simulator kept for this (iPhone, light theme, language en-US, Expo Go's tools button
+off, mock transport):
+
+1. Clean status bar:
+   `xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3`
+   (and `xcrun simctl status_bar <udid> clear` afterwards).
+2. Record: `xcrun simctl io <udid> recordVideo --codec h264 --force raw.mov` in the background,
+   stopped with SIGINT. While it runs, keep the screen changing by toggling the battery level
+   between 99 and 100 in a loop (`xcrun simctl status_bar <udid> override --batteryLevel 99`, then
+   `100`); otherwise `recordVideo` stops receiving frames about 5 s after the last touch. The change
+   is invisible at 440 px.
+3. Constant frame rate: `ffmpeg -i raw.mov -an -vf fps=30 -c:v libx264 -crf 10 -bf 0 -pix_fmt yuv420p cfr.mp4`.
+4. Trim idle stretches to about 0.5 s (and the end to 1.5 s) with a `select='between(n,a,b)+…'`
+   filter, `setpts=N/(30*TB)`. Find the idle frames by frame differencing; `mpdecimate` in
+   ffmpeg 8.1 dropped frames that did change.
+5. MP4: `-vf "scale=720:-2:flags=lanczos,fps=30,format=yuv420p" -c:v libx264 -preset slow -crf 26 -profile:v high -pix_fmt yuv420p -movflags +faststart -an`.
+6. GIF: `-vf "fps=15,scale=440:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" -loop 0`,
+   under 3 MB each.
+
+Look at a few frames of every GIF before committing.
 
 ### Rules
 
