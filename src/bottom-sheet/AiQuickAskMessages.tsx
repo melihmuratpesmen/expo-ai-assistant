@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInput, type TextInputProps } from 'react-native';
 import { BottomSheetFlatList, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 
 import { useAiQuickAsk } from './aiQuickAskContext';
@@ -13,8 +13,15 @@ import type { AiSuggestion } from '../types/aiContext';
 /** Bottom padding that keeps the last message clear of the sheet footer. */
 export const AI_QUICK_ASK_INPUT_OVERLAY_HEIGHT = 112;
 
-export const AiBottomSheetTextInput =
-  BottomSheetTextInput as unknown as React.ComponentType<TextInputProps>;
+/**
+ * gorhom's input keeps the sheet's keyboard handling in sync on native. On web its blur
+ * handler calls `TextInput.State.currentlyFocusedInput`, which react-native-web lacks, so
+ * every blur threw; web has no keyboard handling to sync, so a plain TextInput is enough.
+ */
+export const AiBottomSheetTextInput: React.ComponentType<TextInputProps> =
+  Platform.OS === 'web'
+    ? TextInput
+    : (BottomSheetTextInput as unknown as React.ComponentType<TextInputProps>);
 
 export interface AiQuickAskMessagesProps {
   suggestions?: AiSuggestion[];

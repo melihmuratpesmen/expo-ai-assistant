@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AiAssistantProvider } from '../provider/AiAssistantProvider';
@@ -233,5 +233,100 @@ describe('AiChatInput', () => {
       fireEvent.press(screen.getByLabelText('Send'));
     });
     expect(onSend).toHaveBeenCalledWith('Next question');
+  });
+
+  describe('Enter key', () => {
+    function keyPress(
+      nativeEvent: { key: string; shiftKey?: boolean; isComposing?: boolean; keyCode?: number },
+      defaultPrevented = false
+    ) {
+      return {
+        nativeEvent,
+        preventDefault: jest.fn(),
+        isDefaultPrevented: () => defaultPrevented,
+      };
+    }
+
+    async function renderInput(onKeyPress?: jest.Mock) {
+      const onSend = jest.fn();
+      const { transport } = createControlledTransport();
+      await render(
+        <Providers transport={transport}>
+          <AiChatInput onSend={onSend} textInputProps={onKeyPress ? { onKeyPress } : undefined} />
+        </Providers>
+      );
+      const input = screen.getByPlaceholderText('Type a message...');
+      await act(async () => {
+        fireEvent.changeText(input, '  Hello  ');
+      });
+      const press = async (event: ReturnType<typeof keyPress>) => {
+        await act(async () => {
+          fireEvent(screen.getByPlaceholderText('Type a message...'), 'keyPress', event);
+        });
+        return event;
+      };
+      return { onSend, input, press };
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    describe('on web', () => {
+      beforeEach(() => {
+        jest.replaceProperty(Platform, 'OS', 'web');
+      });
+
+      it('sends on Enter like the send button and keeps the newline out', async () => {
+        const { onSend, press } = await renderInput();
+        const event = await press(keyPress({ key: 'Enter' }));
+        expect(event.preventDefault).toHaveBeenCalled();
+        expect(onSend).toHaveBeenCalledWith('Hello');
+        expect(screen.getByPlaceholderText('Type a message...').props.value).toBe('');
+      });
+
+      it('leaves Shift+Enter to insert a newline', async () => {
+        const { onSend, press } = await renderInput();
+        const event = await press(keyPress({ key: 'Enter', shiftKey: true }));
+        expect(event.preventDefault).not.toHaveBeenCalled();
+        expect(onSend).not.toHaveBeenCalled();
+      });
+
+      it('does not send while an IME composition is active', async () => {
+        const { onSend, press } = await renderInput();
+        const composing = await press(keyPress({ key: 'Enter', isComposing: true }));
+        const legacy = await press(keyPress({ key: 'Enter', keyCode: 229 }));
+        expect(composing.preventDefault).not.toHaveBeenCalled();
+        expect(legacy.preventDefault).not.toHaveBeenCalled();
+        expect(onSend).not.toHaveBeenCalled();
+      });
+
+      it('runs textInputProps.onKeyPress first and respects preventDefault from it', async () => {
+        const onKeyPress = jest.fn();
+        const { onSend, press } = await renderInput(onKeyPress);
+        const handled = await press(keyPress({ key: 'Enter' }, true));
+        expect(onKeyPress).toHaveBeenCalledWith(handled);
+        expect(onSend).not.toHaveBeenCalled();
+        await press(keyPress({ key: 'Enter' }));
+        expect(onSend).toHaveBeenCalledWith('Hello');
+      });
+
+      it('hides the browser focus outline', async () => {
+        const { input } = await renderInput();
+        expect(StyleSheet.flatten(input.props.style).outlineStyle).toBe('none');
+      });
+    });
+
+    describe('on native', () => {
+      it('keeps the default: no key handler of its own, no outline style', async () => {
+        const onKeyPress = jest.fn();
+        const { onSend, input, press } = await renderInput(onKeyPress);
+        expect(input.props.onKeyPress).toBe(onKeyPress);
+        const event = await press(keyPress({ key: 'Enter' }));
+        expect(event.preventDefault).not.toHaveBeenCalled();
+        expect(onSend).not.toHaveBeenCalled();
+        expect(StyleSheet.flatten(input.props.style).outlineStyle).toBeUndefined();
+      });
+    });
   });
 });

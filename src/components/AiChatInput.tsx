@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, TextInput, Pressable, type TextInputProps } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import {
+  Platform,
+  StyleSheet,
+  View,
+  TextInput,
+  Pressable,
+  type NativeSyntheticEvent,
+  type TextInputKeyPressEventData,
+  type TextInputProps,
+} from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAiTheme } from '../theme/AiThemeContext';
 import { useAiStrings } from '../i18n/AiStringsContext';
 import { spacing, radius, fontSize } from '../theme/tokens';
+import { isWebSubmitKey, webTextInputStyle } from './webTextInput';
 
 export interface AiChatInputProps {
   onSend: (text: string) => void;
@@ -70,6 +80,15 @@ export const AiChatInput: React.FC<AiChatInputProps> = ({
     setValue('');
   };
 
+  // Web: a multiline field never fires onSubmitEditing, so Enter would only add a newline.
+  // Enter sends like the send button; Shift+Enter and IME composition keep the default.
+  const handleWebKeyPress = (event: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
+    textInputProps?.onKeyPress?.(event);
+    if (!isWebSubmitKey(event) || event.isDefaultPrevented?.()) return;
+    event.preventDefault();
+    handleSend();
+  };
+
   return (
     <View
       style={[
@@ -86,6 +105,7 @@ export const AiChatInput: React.FC<AiChatInputProps> = ({
         style={[
           styles.input,
           { color: theme.colors.text.DEFAULT, fontFamily: theme.fontFamily.regular },
+          webTextInputStyle(),
           textInputProps?.style,
         ]}
         value={value}
@@ -95,6 +115,7 @@ export const AiChatInput: React.FC<AiChatInputProps> = ({
         multiline
         autoFocus={autoFocus}
         onSubmitEditing={handleSend}
+        onKeyPress={Platform.OS === 'web' ? handleWebKeyPress : textInputProps?.onKeyPress}
         editable={!disabled}
         maxLength={maxLength}
       />

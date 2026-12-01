@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, TextInput, Pressable, Keyboard, Dimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useAiTheme } from '../theme/AiThemeContext';
 import { useAiStrings } from '../i18n/AiStringsContext';
 import { spacing, radius, fontSize } from '../theme/tokens';
+import { webTextInputStyle } from '../components/webTextInput';
 import { useAiKeyboardLift } from './useAiKeyboardLift';
 import { AI_BUTTON_SIZE, type AiButtonPoint, type AiOverlayLayout } from './aiButtonPosition';
 
@@ -103,6 +104,7 @@ function AiInputBubbleContent({
         style={[
           styles.input,
           { color: theme.colors.text.DEFAULT, fontFamily: theme.fontFamily.regular },
+          webTextInputStyle(),
         ]}
         value={value}
         onChangeText={setValue}

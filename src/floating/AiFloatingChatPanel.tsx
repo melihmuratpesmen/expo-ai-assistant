@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View, Pressable, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useAiChatController } from '../hooks/useAiChat';
 import { AiChatFooter } from '../components/AiChatFooter';
