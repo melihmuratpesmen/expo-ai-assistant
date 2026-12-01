@@ -1,0 +1,764 @@
+---
+import { Code } from 'astro:components';
+import { Image, getImage } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import {
+  ArrowRight,
+  Blocks,
+  Check,
+  Copy,
+  History,
+  KeyRound,
+  Layers,
+  MessagesSquare,
+  Moon,
+  Palette,
+  Plug,
+  Smartphone,
+  Sun,
+  ThumbsUp,
+  Wrench,
+  Zap,
+} from 'lucide-static';
+import pkg from '../../../package.json';
+import logo from '../assets/logo.svg?raw';
+// Captures of the example's web build (mock transport). Regenerate: see docs/README.md.
+import fullLight from '../assets/screens/full-table-light.png';
+import fullDark from '../assets/screens/full-table-dark.png';
+import floatingLight from '../assets/screens/floating-light.png';
+import floatingDark from '../assets/screens/floating-dark.png';
+import sheetLight from '../assets/screens/sheet-table-light.png';
+import sheetDark from '../assets/screens/sheet-table-dark.png';
+import modalLight from '../assets/screens/modal-summary-light.png';
+import modalDark from '../assets/screens/modal-summary-dark.png';
+import historyLight from '../assets/screens/history-light.png';
+import historyDark from '../assets/screens/history-dark.png';
+import posterLightSrc from '../assets/screens/poster-light.png';
+import posterDarkSrc from '../assets/screens/poster-dark.png';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/landing.css';
+
+// lucide no longer ships brand icons; this is the GitHub mark.
+const Github =
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg>';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const site = 'https://melihmuratpesmen.github.io';
+const repo = 'https://github.com/melihmuratpesmen/expo-ai-assistant';
+const npm = 'https://www.npmjs.com/package/expo-ai-assistant';
+const docs = `${base}/getting-started/introduction/`;
+const quickStartHref = `${base}/getting-started/quick-start/`;
+const installHref = `${base}/getting-started/installation/`;
+const demo = `${base}/demo/`;
+const install = 'npx expo install expo-ai-assistant';
+const title = 'expo-ai-assistant — AI chat UI kit for Expo & React Native';
+const description =
+  'An AI chat UI kit for Expo and React Native: bring your own backend, stream replies, render tool calls, and ship it as a full page, floating button, bottom sheet or modal. Runs in Expo Go.';
+
+// Link to the first page of a docs section, so the landing never points at a page that
+// doesn't exist (falls back to the introduction while a section is empty).
+const entries = await getCollection('docs');
+const firstPageOf = (dir: string) => {
+  const index = entries.find(e => e.id === dir);
+  if (index) return `${base}/${index.id}/`;
+  const [first] = entries
+    .filter(e => e.id.startsWith(`${dir}/`))
+    .sort(
+      (a, b) =>
+        (a.data.sidebar?.order ?? Number.MAX_SAFE_INTEGER) -
+          (b.data.sidebar?.order ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id)
+    );
+  return first ? `${base}/${first.id}/` : docs;
+};
+const recipesHref = firstPageOf('recipes');
+const referenceHref = firstPageOf('reference');
+const compareHref = `${base}/comparison/`;
+const apiKeysGuide = entries.find(e => e.id === 'guides/api-keys');
+
+const surfaces = [
+  { id: 'full', label: 'Full page' },
+  { id: 'floating', label: 'Floating' },
+  { id: 'sheet', label: 'Sheet' },
+  { id: 'modal', label: 'Modal' },
+];
+
+// Shown in the phone frame until the live demo has loaded (same surface and size as the iframe).
+const posterLight = await getImage({ src: posterLightSrc, format: 'webp' });
+const posterDark = await getImage({ src: posterDarkSrc, format: 'webp' });
+
+const shots = [
+  {
+    id: 'full',
+    label: 'Full page',
+    entry: 'expo-ai-assistant/full-page',
+    text: 'AiChatScreen with a header, history button and composer. Here a streamed reply whose tool card renders a table.',
+    light: fullLight,
+    dark: fullDark,
+  },
+  {
+    id: 'floating',
+    label: 'Floating',
+    entry: 'expo-ai-assistant/floating',
+    text: 'AiFloatingOverlay: a draggable button with a quick input. In the example, onExpand hands the question to the bottom sheet.',
+    light: floatingLight,
+    dark: floatingDark,
+  },
+  {
+    id: 'sheet',
+    label: 'Sheet',
+    entry: 'expo-ai-assistant/bottom-sheet',
+    text: 'AiQuickAskProvider: quick questions in a bottom sheet. The only entry that needs @gorhom/bottom-sheet.',
+    light: sheetLight,
+    dark: sheetDark,
+  },
+  {
+    id: 'modal',
+    label: 'Modal',
+    entry: 'expo-ai-assistant/modal',
+    text: 'AiChatModalProvider: the chat in a React Native Modal, no bottom-sheet dependency. Here a key/value tool card.',
+    light: modalLight,
+    dark: modalDark,
+  },
+  {
+    id: 'history',
+    label: 'History',
+    entry: 'expo-ai-assistant/full-page',
+    text: 'AiConversationHistoryScreen lists past conversations. withLocalHistory keeps them on the device, no backend needed.',
+    light: historyLight,
+    dark: historyDark,
+  },
+];
+
+const quickStart = `import { AiAssistantProvider, createMockTransport } from 'expo-ai-assistant';
+import { AiChatScreen } from 'expo-ai-assistant/full-page';
+
+// Offline replies for now. Swap in createOpenAICompatibleTransport,
+// createSseTransport, createAiSdkTransport or your own AiTransport.
+const transport = createMockTransport();
+
+export default function Assistant() {
+  return (
+    <AiAssistantProvider config={{ transport }}>
+      <AiChatScreen title="Assistant" />
+    </AiAssistantProvider>
+  );
+}`;
+
+const serverRoute = `// app/api/chat+api.ts — runs on your server
+export async function POST(request: Request) {
+  const { messages } = await request.json();
+  // Check the user's session before spending tokens.
+
+  const upstream = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: \`Bearer \${process.env.OPENAI_API_KEY}\`,
+      'Content-Type': 'application/json',
+    },
+    // Model and limits are pinned here, not by the client.
+    body: JSON.stringify({ model: 'gpt-4o-mini', messages, stream: true, max_tokens: 1024 }),
+  });
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: { 'Content-Type': 'text/event-stream' },
+  });
+}`;
+
+const appTransport = `// In the app — no key in the bundle
+const transport = createOpenAICompatibleTransport({
+  baseUrl: 'https://your-app.expo.app/api',
+  chatPath: '/chat',
+  model: 'gpt-4o-mini',
+  getHeaders: async () => ({ Authorization: \`Bearer \${await getSessionToken()}\` }),
+});`;
+
+const features = [
+  {
+    icon: Layers,
+    title: 'Four surfaces',
+    text: 'A full-page screen, a floating button, a bottom sheet and a modal. Import only what you use — only the sheet pulls in @gorhom/bottom-sheet.',
+  },
+  {
+    icon: Plug,
+    title: 'Bring your own backend',
+    text: 'OpenAI-compatible APIs, any Server-Sent Events endpoint, Vercel AI SDK routes, or your own transport. No vendor SDK in the app.',
+  },
+  {
+    icon: Zap,
+    title: 'Smooth streaming',
+    text: 'Tokens are applied once per frame and bubbles are memoized. The list follows the reply until you scroll up, with a jump-to-latest button.',
+  },
+  {
+    icon: Wrench,
+    title: 'Tool calls',
+    text: 'OpenAI tool calling that runs on the device. Results show as tool cards: tables, key/value lists, or your own renderer per tool.',
+  },
+  {
+    icon: MessagesSquare,
+    title: 'Shared conversations',
+    text: 'Give surfaces the same chatId and they show one conversation. Closing a modal or sheet does not stop a streaming reply.',
+  },
+  {
+    icon: ThumbsUp,
+    title: 'Message interactions',
+    text: 'Stop, regenerate, retry, edit & resend, thumbs up / down feedback and follow-up suggestion chips — built in.',
+  },
+  {
+    icon: History,
+    title: 'History on the device',
+    text: 'withLocalHistory saves finished conversations to AsyncStorage or any key-value store, so the history screen works without a backend.',
+  },
+  {
+    icon: Palette,
+    title: 'Theme, strings, slots',
+    text: 'Light and dark tokens, custom fonts, every visible and accessibility label translatable, and render slots for messages, input and empty state.',
+  },
+  {
+    icon: Blocks,
+    title: 'Headless when you need it',
+    text: 'The same controller and primitives the surfaces use — useAiChat, AiMessageList, AiChatInput — for a screen that is entirely yours.',
+  },
+];
+
+const compare = [
+  {
+    title: 'Headless chat hooks',
+    text: 'State and streaming, no UI. You build the message list, composer, keyboard handling and tool cards.',
+  },
+  {
+    title: 'General chat UIs',
+    text: 'Bubbles and a composer made for person-to-person chat. Streaming, tool calls and model backends are yours to wire up.',
+  },
+  {
+    title: 'expo-ai-assistant',
+    text: 'Surfaces, streaming, tool cards and transports in one package. Replace pieces with slots, or go headless on the same core.',
+    us: true,
+  },
+];
+
+const faqs = [
+  {
+    q: 'Does it work in Expo Go?',
+    a: 'Yes. The library has no native code of its own, and the example app — the same one embedded on this page — runs in Expo Go with the offline mock transport.',
+  },
+  {
+    q: 'Which AI providers can I use?',
+    a: 'Anything your backend can reach. The built-in transports speak OpenAI-compatible Chat Completions, Server-Sent Events with your own event mapping, and Vercel AI SDK UI message streams. For anything else, a custom transport is one streamChat function.',
+  },
+  {
+    q: 'Do I need a backend?',
+    a: 'Not to try it: the mock transport runs offline. For a real app, yes — anything in the app bundle can be extracted, including EXPO_PUBLIC_* variables, so the provider key belongs behind your own server route.',
+  },
+  {
+    q: 'Do I have to install @gorhom/bottom-sheet?',
+    a: 'Only if you use the bottom-sheet surface. The full page, floating and modal entries never import it, and CI checks that they stay that way.',
+  },
+  {
+    q: 'Can I build my own chat screen?',
+    a: 'Yes. Replace single pieces with render slots, or use useAiChat and the primitives (AiMessageList, AiChatInput, AiConversationView) to build a screen from scratch.',
+  },
+  {
+    q: 'Is it free?',
+    a: 'Yes — MIT licensed, for commercial and personal projects.',
+  },
+];
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <link rel="canonical" href={`${site}${base}/`} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={`${site}${base}/`} />
+    <meta property="og:image" content={`${site}${base}/og.png`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={`${site}${base}/og.png`} />
+    <meta name="theme-color" content="#0166FE" />
+    <script is:inline>
+      // Same storage key as the Starlight docs, so the choice carries over.
+      (() => {
+        let stored = '';
+        try {
+          stored = localStorage.getItem('starlight-theme') || '';
+        } catch {}
+        const dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href={`${base}/`} aria-label="expo-ai-assistant home">
+          <span class="brand-mark" set:html={logo} />
+          <span class="brand-name">expo-ai-assistant</span>
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href={docs}>Docs</a>
+          <a href={demo}>Demo</a>
+          <a href={compareHref}>Compare</a>
+          <a href={recipesHref}>Recipes</a>
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark mode">
+            <span class="when-light" set:html={Moon} />
+            <span class="when-dark" set:html={Sun} />
+          </button>
+          <a class="icon-btn" href={repo} aria-label="GitHub repository"><span set:html={Github} /></a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- HERO -->
+      <section class="hero">
+        <div class="hero-dots" aria-hidden="true"></div>
+        <div class="wrap hero-inner">
+          <div class="hero-copy">
+            <a class="pill" href={`${repo}/blob/main/CHANGELOG.md`}>
+              <span class="pill-tag">v{pkg.version}</span>
+              Expo SDK 58 support, Android keyboard fixes
+              <span class="pill-arrow" set:html={ArrowRight} />
+            </a>
+            <h1>
+              An AI assistant for your app,<br />
+              <span class="gradient-text">on your own backend.</span>
+            </h1>
+            <p class="lead">
+              A chat UI kit for <strong>Expo</strong> and <strong>React Native</strong>: streaming
+              replies, tool calls and four ready-made surfaces — full page, floating button, bottom
+              sheet and modal — connected to the backend you choose.
+            </p>
+            <div class="cta-row">
+              <a class="btn btn-primary" href={demo}>
+                Try the live demo <span set:html={ArrowRight} />
+              </a>
+              <a class="btn btn-ghost" href={docs}>Read the docs</a>
+            </div>
+            <div class="install">
+              <code><span class="prompt">$</span> {install}</code>
+              <button class="copy" type="button" data-copy={install} aria-label="Copy install command">
+                <span class="copy-icon" set:html={Copy} />
+                <span class="copied-icon" set:html={Check} />
+              </button>
+            </div>
+            <p class="install-note">
+              Plus a few peers your app may already have — <a href={installHref}>see installation</a>.
+            </p>
+            <ul class="badges" aria-label="Highlights">
+              <li><span set:html={Smartphone} /> iOS & Android</li>
+              <li><span set:html={Check} /> Expo Go ready</li>
+              <li><span set:html={Check} /> TypeScript</li>
+              <li><span set:html={Check} /> MIT</li>
+            </ul>
+          </div>
+
+          <div class="hero-device">
+            <div class="surface-switch" role="group" aria-label="Demo surface">
+              {
+                surfaces.map((s, i) => (
+                  <button
+                    class="surface-btn"
+                    type="button"
+                    data-surface={s.id}
+                    aria-pressed={i === 0 ? 'true' : 'false'}>
+                    {s.label}
+                  </button>
+                ))
+              }
+            </div>
+            <div class="phone" id="demo-phone">
+              <div class="phone-status" aria-hidden="true">
+                <span>9:41</span>
+                <span class="phone-notch"></span>
+                <span class="phone-icons"><i></i><i></i><i></i></span>
+              </div>
+              <div
+                class="phone-screen"
+                style={`--poster-light: url(${posterLight.src}); --poster-dark: url(${posterDark.src})`}>
+                <iframe
+                  id="demo-frame"
+                  title="expo-ai-assistant live demo"
+                  data-src={`${demo}?embed=1&surface=full`}></iframe>
+              </div>
+            </div>
+            <p class="device-caption">
+              <span class="live-dot" aria-hidden="true"></span>
+              The example app in your browser, on the offline mock transport — tap around.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREENSHOTS -->
+      <section class="section section-alt" id="screens">
+        <div class="wrap">
+          <div class="screens-head">
+            <p class="eyebrow">See it in action</p>
+            <h2>Every surface, with a finished reply.</h2>
+            <p class="section-lead">
+              Captured from the example app's web build on the mock transport — the same app that
+              runs in the phone above and in Expo Go.
+            </p>
+            <div class="shot-tabs" role="tablist" aria-label="Screenshots">
+              {
+                shots.map((s, i) => (
+                  <button
+                    class="shot-tab"
+                    role="tab"
+                    type="button"
+                    id={`shot-tab-${s.id}`}
+                    aria-controls={`shot-panel-${s.id}`}
+                    aria-selected={i === 0 ? 'true' : 'false'}
+                    tabindex={i === 0 ? 0 : -1}>
+                    {s.label}
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+          {
+            shots.map((s, i) => (
+              <figure
+                class="shot"
+                role="tabpanel"
+                id={`shot-panel-${s.id}`}
+                aria-labelledby={`shot-tab-${s.id}`}
+                hidden={i !== 0}>
+                <div class="shot-device">
+                  {/* Only the image for the current site theme is displayed (and fetched). */}
+                  <Image
+                    class="shot-light"
+                    src={s.light}
+                    alt={`${s.label} surface of the expo-ai-assistant example, light theme`}
+                    widths={[300, 600, 900]}
+                    sizes="(max-width: 720px) 260px, 300px"
+                    loading="lazy"
+                  />
+                  <Image
+                    class="shot-dark"
+                    src={s.dark}
+                    alt={`${s.label} surface of the expo-ai-assistant example, dark theme`}
+                    widths={[300, 600, 900]}
+                    sizes="(max-width: 720px) 260px, 300px"
+                    loading="lazy"
+                  />
+                </div>
+                <figcaption class="shot-copy">
+                  <h3>{s.label}</h3>
+                  <code>{s.entry}</code>
+                  <p>{s.text}</p>
+                  <a class="text-link" href={`${demo}?surface=${s.id}`}>
+                    Open it in the demo <span set:html={ArrowRight} />
+                  </a>
+                </figcaption>
+              </figure>
+            ))
+          }
+        </div>
+      </section>
+
+      <!-- FEATURES -->
+      <section class="section" id="features">
+        <div class="wrap">
+          <p class="eyebrow">What's in the box</p>
+          <h2>The chat UI, not just the hook.</h2>
+          <p class="section-lead">
+            Message list, composer, keyboard handling, streaming, tool cards and history — the parts
+            every in-app assistant needs, finished and themeable.
+          </p>
+          <div class="feature-grid">
+            {
+              features.map(f => (
+                <article class="feature">
+                  <span class="feature-icon" set:html={f.icon} />
+                  <h3>{f.title}</h3>
+                  <p>{f.text}</p>
+                </article>
+              ))
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- CODE -->
+      <section class="section section-alt">
+        <div class="wrap split">
+          <div>
+            <p class="eyebrow">Quick start</p>
+            <h2>One provider. One component.</h2>
+            <p class="section-lead">
+              <code>AiAssistantProvider</code> holds the transport, theme and strings.
+              <code>AiChatScreen</code> renders a complete chat. Start offline with the mock
+              transport, then point it at your backend.
+            </p>
+            <ul class="checks">
+              <li><span set:html={Check} /> Header, empty state and suggestion chips</li>
+              <li><span set:html={Check} /> Streaming replies with stop and regenerate</li>
+              <li><span set:html={Check} /> Tool cards with tables and key/value data</li>
+              <li><span set:html={Check} /> A composer that stays above the keyboard</li>
+            </ul>
+            <a class="text-link" href={quickStartHref}>
+              Quick start guide <span set:html={ArrowRight} />
+            </a>
+          </div>
+          <div class="code-card">
+            <div class="code-head"><span></span><span></span><span></span><em>Assistant.tsx</em></div>
+            <Code code={quickStart} lang="tsx" theme="github-dark-default" />
+          </div>
+        </div>
+      </section>
+
+      <!-- API KEY -->
+      <section class="section" id="api-key">
+        <div class="wrap split split-reverse">
+          <div class="code-stack">
+            <div class="code-card">
+              <div class="code-head"><span></span><span></span><span></span><em>Server route</em></div>
+              <Code code={serverRoute} lang="ts" theme="github-dark-default" />
+            </div>
+            <div class="code-card">
+              <div class="code-head"><span></span><span></span><span></span><em>App</em></div>
+              <Code code={appTransport} lang="tsx" theme="github-dark-default" />
+            </div>
+          </div>
+          <div>
+            <p class="eyebrow"><span class="eyebrow-icon" set:html={KeyRound} /> Security</p>
+            <h2>Keep your API key off the device.</h2>
+            <p class="section-lead">
+              Anything in the app bundle can be extracted — including <code>EXPO_PUBLIC_*</code>
+              variables. The OpenAI-compatible transport works without an <code>apiKey</code>:
+              point it at your own route, which adds the key and streams the reply straight back.
+            </p>
+            <ul class="checks">
+              <li><span set:html={Check} /> The key lives in a server environment variable</li>
+              <li><span set:html={Check} /> Users are checked before tokens are spent</li>
+              <li><span set:html={Check} /> Model and limits are pinned on the server</li>
+              <li><span set:html={Check} /> The live demo uses the mock transport — no key at all</li>
+            </ul>
+            <a class="text-link" href={`${quickStartHref}#connect-a-real-backend`}>
+              Connect a real backend <span set:html={ArrowRight} />
+            </a>
+            {
+              apiKeysGuide && (
+                <a class="text-link" href={`${base}/${apiKeysGuide.id}/`}>
+                  API key guide <span set:html={ArrowRight} />
+                </a>
+              )
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPARISON -->
+      <section class="section section-alt">
+        <div class="wrap">
+          <p class="eyebrow">How it compares</p>
+          <h2>Finished UI, open at the edges.</h2>
+          <p class="section-lead">
+            Headless hooks give you state; general chat UIs give you bubbles. expo-ai-assistant
+            covers both halves of an in-app assistant, and lets you swap any piece.
+          </p>
+          <div class="compare-grid">
+            {
+              compare.map(c => (
+                <article class:list={['compare-card', { us: c.us }]}>
+                  <h3>{c.title}</h3>
+                  <p>{c.text}</p>
+                </article>
+              ))
+            }
+          </div>
+          <a class="text-link" href={compareHref}>
+            Read the full comparison <span set:html={ArrowRight} />
+          </a>
+        </div>
+      </section>
+
+      <!-- STACK + FAQ -->
+      <section class="section">
+        <div class="wrap split split-top">
+          <div>
+            <p class="eyebrow">Built on proven pieces</p>
+            <h2>No native code of its own.</h2>
+            <p class="section-lead">
+              expo-ai-assistant is TypeScript on top of libraries your app most likely already has,
+              so the example runs in Expo Go.
+            </p>
+            <ul class="stack">
+              <li><strong>Reanimated</strong><span>Animations</span></li>
+              <li><strong>Gesture Handler</strong><span>Drag and sheet gestures</span></li>
+              <li><strong>Keyboard Controller</strong><span>Keyboard-aware composer</span></li>
+              <li><strong>Safe Area Context</strong><span>Insets on every device</span></li>
+              <li><strong>@gorhom/bottom-sheet</strong><span>Only for the sheet surface</span></li>
+              <li><strong>TypeScript</strong><span>Typed messages, transports and slots</span></li>
+            </ul>
+          </div>
+          <div class="faq">
+            <h2 class="faq-title">Questions</h2>
+            {
+              faqs.map(f => (
+                <details>
+                  <summary>{f.q}</summary>
+                  <p>{f.a}</p>
+                </details>
+              ))
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- FINAL CTA -->
+      <section class="final">
+        <div class="wrap final-inner">
+          <span class="final-mark" set:html={logo} />
+          <h2>Give your app an assistant.</h2>
+          <p>Install it, wrap your app in one provider, and render the surface you need.</p>
+          <div class="install install-center">
+            <code><span class="prompt">$</span> {install}</code>
+            <button class="copy" type="button" data-copy={install} aria-label="Copy install command">
+              <span class="copy-icon" set:html={Copy} />
+              <span class="copied-icon" set:html={Check} />
+            </button>
+          </div>
+          <div class="cta-row cta-center">
+            <a class="btn btn-light" href={docs}>Get started <span set:html={ArrowRight} /></a>
+            <a class="btn btn-outline-light" href={repo}><span set:html={Github} /> Star on GitHub</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <a class="brand" href={`${base}/`}>
+          <span class="brand-mark" set:html={logo} />
+          <span class="brand-name">expo-ai-assistant</span>
+        </a>
+        <nav aria-label="Footer">
+          <a href={docs}>Docs</a>
+          <a href={demo}>Demo</a>
+          <a href={referenceHref}>API</a>
+          <a href={`${repo}/blob/main/CHANGELOG.md`}>Changelog</a>
+          <a href={repo}>GitHub</a>
+          <a href={npm}>npm</a>
+        </nav>
+        <p>MIT License · Made by <a href="https://github.com/melihmuratpesmen">Melih Murat Peşmen</a></p>
+      </div>
+    </footer>
+
+    <script>
+      const root = document.documentElement;
+      const currentTheme = () => (root.dataset.theme === 'dark' ? 'dark' : 'light');
+
+      // Embedded demo: loaded when the phone scrolls into view, in the current theme and surface.
+      const frame = document.getElementById('demo-frame') as HTMLIFrameElement | null;
+      const phone = document.getElementById('demo-phone');
+      const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-surface]')];
+      let surface = 'full';
+      let started = false;
+
+      const loadDemo = () => {
+        if (!frame?.dataset.src) return;
+        const url = new URL(frame.dataset.src, location.href);
+        url.searchParams.set('surface', surface);
+        url.searchParams.set('theme', currentTheme());
+        frame.classList.remove('loaded');
+        frame.src = `${url.pathname}${url.search}`;
+        started = true;
+      };
+      frame?.addEventListener('load', () => {
+        if (started) frame.classList.add('loaded');
+      });
+
+      if (phone && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          items => {
+            if (items.some(item => item.isIntersecting)) {
+              observer.disconnect();
+              if (!started) loadDemo();
+            }
+          },
+          { rootMargin: '200px' }
+        );
+        observer.observe(phone);
+      } else {
+        loadDemo();
+      }
+
+      buttons.forEach(button => {
+        button.addEventListener('click', () => {
+          const next = button.dataset.surface ?? 'full';
+          for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
+          if (next === surface && started) return;
+          surface = next;
+          loadDemo();
+        });
+      });
+
+      // Theme toggle (shares Starlight's storage key). The demo follows.
+      document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        const next = currentTheme() === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try {
+          localStorage.setItem('starlight-theme', next);
+        } catch {}
+        if (started) loadDemo();
+      });
+
+      // Screenshot tabs (arrow keys, Home and End move between them).
+      const shotTabs = [...document.querySelectorAll<HTMLButtonElement>('.shot-tab')];
+      const selectShot = (tab: HTMLButtonElement, focus = false) => {
+        for (const t of shotTabs) {
+          const selected = t === tab;
+          t.setAttribute('aria-selected', String(selected));
+          t.tabIndex = selected ? 0 : -1;
+          const panel = document.getElementById(t.getAttribute('aria-controls') ?? '');
+          if (panel) panel.hidden = !selected;
+        }
+        if (focus) tab.focus();
+      };
+      const step: Record<string, (index: number, count: number) => number> = {
+        ArrowRight: (i, n) => (i + 1) % n,
+        ArrowDown: (i, n) => (i + 1) % n,
+        ArrowLeft: (i, n) => (i - 1 + n) % n,
+        ArrowUp: (i, n) => (i - 1 + n) % n,
+        Home: () => 0,
+        End: (_, n) => n - 1,
+      };
+      shotTabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => selectShot(tab));
+        tab.addEventListener('keydown', event => {
+          const move = step[event.key];
+          if (!move) return;
+          event.preventDefault();
+          selectShot(shotTabs[move(index, shotTabs.length)], true);
+        });
+      });
+
+      // Copy buttons.
+      document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach(button => {
+        button.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(button.dataset.copy ?? '');
+            button.classList.add('done');
+            setTimeout(() => button.classList.remove('done'), 1500);
+          } catch {}
+        });
+      });
+    </script>
+  </body>
+</html>
