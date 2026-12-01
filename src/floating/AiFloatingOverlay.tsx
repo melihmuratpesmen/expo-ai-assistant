@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  BackHandler,
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AiFloatingButton } from './AiFloatingButton';
@@ -130,6 +137,24 @@ export function AiFloatingOverlay({
     [openExpanded]
   );
 
+  const closeAll = useCallback(() => {
+    closeBubble();
+    closePanel();
+  }, [closeBubble, closePanel]);
+
+  // The bubble and the panel are not native modals, so Android's Back button would leave the
+  // screen; close them first, like a tap outside. Registered while one is open, so it runs before
+  // handlers added earlier (navigation).
+  const isOpen = visible && (bubbleVisible || panelVisible);
+  useEffect(() => {
+    if (!isOpen) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeAll();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [closeAll, isOpen]);
+
   if (!visible) return null;
 
   return (
@@ -137,10 +162,7 @@ export function AiFloatingOverlay({
       {bubbleVisible || panelVisible ? (
         <Pressable
           style={styles.backdrop}
-          onPress={() => {
-            closeBubble();
-            closePanel();
-          }}
+          onPress={closeAll}
           accessibilityRole="button"
           accessibilityLabel={strings.accessibilityClose}
         />
