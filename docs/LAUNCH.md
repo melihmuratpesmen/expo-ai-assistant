@@ -21,7 +21,7 @@ the browser demo comes up. Every demo reply comes from the offline mock transpor
 | GitHub                       | https://github.com/melihmuratpesmen/expo-ai-assistant                                     |
 | npm                          | https://www.npmjs.com/package/expo-ai-assistant                                           |
 | Expo Go project (SDK 58)     | https://expo.dev/@melihpesmen/expo-ai-assistant-example (QR in the README)                |
-| Feedback issue (pinned)      | _TODO: create it, then fill in the link here and in the posts below (`<FEEDBACK_ISSUE>`)_ |
+| Feedback issue (pinned)      | https://github.com/melihmuratpesmen/expo-ai-assistant/issues/13 |
 | Social image (1280×640)      | `docs/brand/social-preview.png`                                                           |
 | Hero image                   | `docs/media/hero.png`                                                                     |
 | Demo clips (GIF + MP4)       | `docs/media/demo-full-page.*`, `demo-floating.*`, `demo-sheet.*`                          |
@@ -139,7 +139,7 @@ Vercel AI SDK route, or your own transport.
 > https://github.com/melihmuratpesmen/expo-ai-assistant
 >
 > It's 0.x and I'd love feedback, especially on the API and on what's missing for your use case.
-> Comments here are great, or in the pinned feedback issue: `<FEEDBACK_ISSUE>`. If it's not a fit,
+> Comments here are great, or in the pinned feedback issue: https://github.com/melihmuratpesmen/expo-ai-assistant/issues/13. If it's not a fit,
 > the docs have a comparison with Gifted Chat and the AI SDK's `useChat`.
 
 _(Attach `demo-full-page.gif`. Reply to comments for the first couple of hours.)_
@@ -395,7 +395,7 @@ https://melihmuratpesmen.github.io/expo-ai-assistant/demo/
 > button, bottom sheet and modal over your own backend (OpenAI-compatible, SSE, Vercel AI SDK or
 > custom). Streaming, stop, tool cards, dark mode. Runs in Expo Go; there's also a web demo
 > (experimental, mock replies): https://melihmuratpesmen.github.io/expo-ai-assistant/demo/ —
-> feedback very welcome, here or in `<FEEDBACK_ISSUE>`
+> feedback very welcome, here or in https://github.com/melihmuratpesmen/expo-ai-assistant/issues/13
 
 **Show HN title:** Show HN: expo-ai-assistant – AI chat UI for Expo and React Native, on your own backend
 
@@ -419,8 +419,8 @@ https://melihmuratpesmen.github.io/expo-ai-assistant/demo/
 - [ ] GitHub Pages is live; the landing page, docs and `/demo/` checked on a phone
 - [ ] Social preview uploaded (Settings → General → Social preview — manual, GitHub has no API
       for it)
-- [ ] Repository description, website (the docs site) and topics set
-- [ ] Pinned feedback issue created; `<FEEDBACK_ISSUE>` replaced everywhere in this file
-- [ ] Expo Go update for SDK 58 published from `main` (`npm run example:publish`); the README QR
-      opens it in Expo Go
+- [x] Repository description, website (the docs site) and topics set
+- [x] Pinned feedback issue created (#13) and linked in this file
+- [ ] Expo Go update for SDK 58 published (`npm run example:publish`); the README QR opens it in
+      Expo Go
 - [ ] React Native Directory entry submitted

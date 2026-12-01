@@ -4,7 +4,9 @@ Thanks for helping out! Bug reports, docs fixes, translations and pull requests 
 
 ## Before you start
 
-- **Questions, ideas, general feedback:** open an issue. A blank issue is fine.
+- **Questions, ideas, general feedback:** comment on the pinned
+  [feedback issue](https://github.com/melihmuratpesmen/expo-ai-assistant/issues/13), or open a new
+  issue. A blank issue is fine.
 - **Bugs:** open an issue with the bug report form. A short code snippet (provider config,
   transport and the surface you render) helps a lot.
 - **Larger changes** (new props, new surfaces or transports, behaviour changes, new
