@@ -11,20 +11,20 @@ the browser demo comes up. Every demo reply comes from the offline mock transpor
 
 ## Links & assets
 
-| What                         | Where                                                                                     |
-| ---------------------------- | ----------------------------------------------------------------------------------------- |
-| Website                      | https://melihmuratpesmen.github.io/expo-ai-assistant/                                     |
-| Live demo (web, mock)        | https://melihmuratpesmen.github.io/expo-ai-assistant/demo/                                |
-| Docs                         | https://melihmuratpesmen.github.io/expo-ai-assistant/getting-started/introduction/        |
-| Comparison                   | https://melihmuratpesmen.github.io/expo-ai-assistant/comparison/                          |
-| Keeping API keys off the app | https://melihmuratpesmen.github.io/expo-ai-assistant/guides/api-keys/                     |
-| GitHub                       | https://github.com/melihmuratpesmen/expo-ai-assistant                                     |
-| npm                          | https://www.npmjs.com/package/expo-ai-assistant                                           |
-| Expo Go project (SDK 58)     | https://expo.dev/@melihpesmen/expo-ai-assistant-example (QR in the README)                |
-| Feedback issue (pinned)      | https://github.com/melihmuratpesmen/expo-ai-assistant/issues/13 |
-| Social image (1280×640)      | `docs/brand/social-preview.png`                                                           |
-| Hero image                   | `docs/media/hero.png`                                                                     |
-| Demo clips (GIF + MP4)       | `docs/media/demo-full-page.*`, `demo-floating.*`, `demo-sheet.*`                          |
+| What                         | Where                                                                              |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| Website                      | https://melihmuratpesmen.github.io/expo-ai-assistant/                              |
+| Live demo (web, mock)        | https://melihmuratpesmen.github.io/expo-ai-assistant/demo/                         |
+| Docs                         | https://melihmuratpesmen.github.io/expo-ai-assistant/getting-started/introduction/ |
+| Comparison                   | https://melihmuratpesmen.github.io/expo-ai-assistant/comparison/                   |
+| Keeping API keys off the app | https://melihmuratpesmen.github.io/expo-ai-assistant/guides/api-keys/              |
+| GitHub                       | https://github.com/melihmuratpesmen/expo-ai-assistant                              |
+| npm                          | https://www.npmjs.com/package/expo-ai-assistant                                    |
+| Expo Go project (SDK 58)     | https://expo.dev/@melihpesmen/expo-ai-assistant-example (QR in the README)         |
+| Feedback issue (pinned)      | https://github.com/melihmuratpesmen/expo-ai-assistant/issues/13                    |
+| Social image (1280×640)      | `docs/brand/social-preview.png`                                                    |
+| Hero image                   | `docs/media/hero.png`                                                              |
+| Demo clips (GIF + MP4)       | `docs/media/demo-full-page.*`, `demo-floating.*`, `demo-sheet.*`                   |
 
 Upload the MP4s on X and LinkedIn (they autoplay; GIFs are re-encoded and look worse). Use the
 GIFs on Reddit, dev.to and GitHub.
