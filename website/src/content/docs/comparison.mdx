@@ -1,0 +1,79 @@
+---
+title: Comparison
+description: How expo-ai-assistant compares with react-native-gifted-chat, the Vercel AI SDK's useChat, hosted chat SDKs such as Stream and CometChat, and building it yourself.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Each of these is a good choice for some apps. This page describes what each one is for, so you can
+pick quickly. Other projects are described only in broad strokes — check their own docs for
+current details, and if something here is out of date, please
+[open an issue](https://github.com/melihmuratpesmen/expo-ai-assistant/issues).
+
+## At a glance
+
+- **expo-ai-assistant** — an AI assistant UI for Expo / React Native: streaming replies, tool cards
+  and message actions, presented as a full page, floating button, bottom sheet or modal, with
+  pluggable transports to your backend.
+- **[react-native-gifted-chat](https://github.com/FaridSafi/react-native-gifted-chat)** — a
+  general-purpose chat UI component. You own the messages array and the backend; it renders the
+  conversation and the input.
+- **[Vercel AI SDK](https://ai-sdk.dev/) `useChat`** — a headless hook that manages chat state and
+  streaming against AI SDK routes. You build every piece of UI.
+- **Hosted chat SDKs ([Stream](https://getstream.io/chat/), [CometChat](https://www.cometchat.com/))**
+  — commercial messaging platforms (backend + SDKs + UI kits) built around conversations between
+  your users.
+- **Build it yourself** — `TextInput`, `FlatList` and `fetch`, plus everything below.
+
+## Features
+
+**Yes** = built in · **DIY** = you build it
+
+| | **expo-ai-assistant** | **Gifted Chat** | **AI SDK `useChat`** | **Build it yourself** |
+| --- | --- | --- | --- | --- |
+| Ready-made chat UI | Yes | Yes | DIY (headless) | DIY |
+| Streaming assistant replies | Yes | DIY (update messages as tokens arrive) | Yes (state only) | DIY |
+| Stop / regenerate / edit & resend | Yes | DIY | State helpers; UI is DIY | DIY |
+| Tool call display | Tool cards, tables, custom renderers | DIY | Tool calls in state; UI is DIY | DIY |
+| Floating button, bottom sheet, modal | Yes | DIY | DIY | DIY |
+| Backend | Any: OpenAI-compatible, SSE, AI SDK routes, custom | Any (it has no networking) | AI SDK-compatible endpoints | Any |
+| Conversation history screen | Yes (transport or on-device) | DIY | DIY | DIY |
+| Theming and translatable strings | Yes | Customizable components | Your UI | DIY |
+| Avatars, user names for many participants | — (one user, one assistant) | Yes | Your UI | DIY |
+
+## Choose…
+
+**expo-ai-assistant** when you want an in-app AI assistant on iOS and Android without assembling
+the chat UI, streaming, cancellation, tool cards and keyboard handling yourself — and want to keep
+your backend and model provider your own.
+
+**react-native-gifted-chat** when you are building chat between people, or need a mature,
+general-purpose chat UI that you drive yourself. Streaming AI replies, stop / regenerate and tool
+output are yours to add.
+
+**AI SDK `useChat`** when you want full control over the UI, or want to share chat logic with a
+React web app that already uses the AI SDK. You write the message list, composer and keyboard
+handling.
+
+**Stream or CometChat** when the product *is* messaging between users — channels, presence,
+moderation — and you want a hosted backend for it. They are commercial hosted services with their
+own data model, built around conversations between your users rather than an in-app assistant.
+
+**Build it yourself** when your UI is very specific. Expect to handle: reading a streamed response
+in React Native, aborting it cleanly, applying tokens without re-rendering the whole list,
+stick-to-bottom scrolling that respects the user's scroll position, the keyboard on both platforms
+(including Expo Go on Android), tool output rendering, and error / retry states.
+
+## Using them together
+
+expo-ai-assistant isn't an either-or with the AI SDK: keep the AI SDK on your server and render it
+in the app with [`createAiSdkTransport`](/expo-ai-assistant/recipes/vercel-ai-sdk/). And if you only
+need parts of this library, its [headless core](/expo-ai-assistant/guides/headless/) works with
+your own components.
+
+<Aside title="The cost of a ready-made UI">
+  expo-ai-assistant needs Gesture Handler, Reanimated, Safe Area Context, Keyboard Controller and
+  `@expo/vector-icons` as peers (plus `@gorhom/bottom-sheet` for the sheet). Most Expo apps already
+  have the first three. Its opinions — layout, header, actions — are adjustable through slots and
+  tokens, but if you need a completely different look, a headless approach may suit you better.
+</Aside>

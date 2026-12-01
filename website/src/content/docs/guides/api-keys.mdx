@@ -1,0 +1,78 @@
+---
+title: Keeping API keys off the device
+description: Why a provider key must not ship in the app, and how to put it behind a server route the transport talks to.
+sidebar:
+  order: 8
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="danger">
+  Anything shipped in the app bundle can be extracted — including `EXPO_PUBLIC_*` environment
+  variables, even when they are only read inside an `apiKey: () => …` function. Use a provider key
+  in the app only for local prototypes.
+</Aside>
+
+A leaked key lets anyone spend your provider credit, with any model and any prompt. The fix is the
+same for every provider: keep the key on a server you control and point the transport at that
+server.
+
+```text
+App (no key) ──► your route (adds key, checks the user) ──► model provider
+```
+
+## The pattern
+
+1. **A server route holds the key.** It forwards the conversation to the provider and streams the
+   answer back.
+2. **The transport points at the route** and sends your user's credentials, not the provider key:
+
+   ```tsx
+   createOpenAICompatibleTransport({
+     baseUrl: 'https://your-app.expo.app/api',
+     chatPath: '/chat',
+     model: 'gpt-4o-mini',
+     // No apiKey: the server adds it. Send your own auth instead:
+     getHeaders: async () => ({ Authorization: `Bearer ${await getSessionToken()}` }),
+   });
+   ```
+
+3. **The route decides what is allowed.** Authenticate the user before spending tokens, and pin
+   the model and limits (`max_tokens`, …) on the server instead of trusting the request body.
+
+`apiKey` is optional in `createOpenAICompatibleTransport` precisely for this setup. The same goes
+for `createSseTransport` and `createAiSdkTransport`, which talk to your own endpoints and take
+`getHeaders` for your auth.
+
+## Ready-made routes
+
+- [Expo Router API route](/expo-ai-assistant/recipes/expo-router-proxy/) — a `+api.ts` route that
+  passes the OpenAI-compatible stream straight through; deploy with EAS Hosting or another host.
+- [Vercel AI SDK route](/expo-ai-assistant/recipes/vercel-ai-sdk/) — `streamText` on the server,
+  `createAiSdkTransport` in the app.
+- Your existing backend — stream Server-Sent Events and map them with
+  [`createSseTransport`](/expo-ai-assistant/guides/transports/).
+
+## Expired sessions
+
+The built-in transports call `onUnauthorized` when the route answers HTTP 401. Use it to refresh
+the session or send the user to sign in:
+
+```tsx
+createOpenAICompatibleTransport({
+  baseUrl: 'https://your-app.expo.app/api',
+  chatPath: '/chat',
+  model: 'gpt-4o-mini',
+  getHeaders: async () => ({ Authorization: `Bearer ${await getSessionToken()}` }),
+  onUnauthorized: () => signOut(),
+});
+```
+
+The request still fails; the error text comes from the response body when it has one (for example
+`{ "error": { "message": "…" } }`).
+
+## Prototyping with a key
+
+For a quick local test you can pass `apiKey` directly — it is called before every request and sent
+as `Authorization: Bearer …`. The example app does this only when a key is set in its local
+environment. Treat any build made that way as leaking the key, and never publish it.

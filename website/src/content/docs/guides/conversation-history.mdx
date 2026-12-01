@@ -1,0 +1,153 @@
+---
+title: Conversation history
+description: List, open and delete saved conversations — from your backend or stored on the device with withLocalHistory.
+sidebar:
+  order: 15
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Saved conversations come from three optional transport methods:
+
+| Method | Used by |
+| --- | --- |
+| `listSessions(signal?)` | `AiConversationHistoryScreen`, `useAiConversations` |
+| `getHistory(sessionId, signal?)` | `AiChatScreen conversationId={…}`, `useAiChat({ conversationId })`, `controller.loadConversation` |
+| `deleteSession(sessionId, signal?)` | The history screen's delete button, `useAiConversations().remove` |
+
+Implement them in your transport when your backend stores conversations, or wrap any transport
+with `withLocalHistory` to keep them on the device.
+
+## On the device: `withLocalHistory`
+
+```tsx
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createOpenAICompatibleTransport, withLocalHistory } from 'expo-ai-assistant';
+
+const transport = withLocalHistory(
+  createOpenAICompatibleTransport({
+    baseUrl: 'https://your-app.example.com/api',
+    chatPath: '/chat',
+    model: 'gpt-4o-mini',
+  }),
+  {
+    storage: AsyncStorage, // any { getItem, setItem, removeItem }
+    maxConversations: 50,
+  }
+);
+```
+
+What it does:
+
+- Saves each **completed** reply (failed or stopped replies are not saved) together with the
+  conversation so far: messages, reasoning, tool calls, follow-up suggestions and usage.
+- Titles a conversation by its first user message (cut to 60 characters), or `getTitle(messages)`.
+- Keeps the newest `maxConversations` (default 50) and deletes the oldest.
+- Stores data under `namespace` (default `expo-ai-assistant`): an index key and one key per
+  conversation.
+- `listSessions` and `deleteSession` work on the local store only. `getHistory` reads the local
+  store and falls back to the wrapped transport's `getHistory` for ids it doesn't have.
+- If the wrapped transport returns no `conversationId`, a local id is generated.
+
+`storage` is anything with `getItem`, `setItem` and `removeItem` (sync or async).
+`@react-native-async-storage/async-storage` fits directly; `createMemoryStorage()` keeps everything
+in memory for tests and previews. See [Persisting history](/expo-ai-assistant/recipes/persist-history/)
+for an MMKV adapter.
+
+## The history screen
+
+`AiConversationHistoryScreen` (from `expo-ai-assistant/full-page`) lists conversations — title,
+last-message preview and date — with pull-to-refresh and a delete button that asks for
+confirmation. Pair it with `AiChatScreen`:
+
+```tsx title="app/history.tsx"
+import { Stack, router } from 'expo-router';
+import { AiConversationHistoryScreen } from 'expo-ai-assistant/full-page';
+
+export default function HistoryRoute() {
+  return (
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <AiConversationHistoryScreen
+        onBackPress={() => router.back()}
+        onOpenConversation={id => router.push({ pathname: '/chat', params: { id } })}
+      />
+    </>
+  );
+}
+```
+
+```tsx title="app/chat.tsx"
+import { router, useLocalSearchParams } from 'expo-router';
+import { AiChatScreen } from 'expo-ai-assistant/full-page';
+
+export default function ChatRoute() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return <AiChatScreen conversationId={id ?? null} onOpenHistory={() => router.push('/history')} />;
+}
+```
+
+Like the chat screen, the history screen draws its own header (`title`, or
+`strings.historyTitle`) padded by the top safe-area inset.
+
+<Aside type="caution">
+  The delete button is always shown. With a transport that has no `deleteSession`, deleting fails
+  — give the transport a `deleteSession` (`withLocalHistory` and the mock transport have one).
+  Without `listSessions` the screen simply shows `strings.emptyHistory`.
+</Aside>
+
+## Your own list: `useAiConversations`
+
+```tsx
+import { FlatList, Pressable, Text } from 'react-native';
+import { useAiConversations } from 'expo-ai-assistant';
+
+export function RecentChats({ onOpen }: { onOpen: (id: string) => void }) {
+  const { conversations, isLoading, refetch, supportsSessions } = useAiConversations();
+  if (!supportsSessions) return null;
+  return (
+    <FlatList
+      data={conversations}
+      keyExtractor={item => item.id}
+      refreshing={isLoading}
+      onRefresh={() => void refetch()}
+      renderItem={({ item }) => (
+        <Pressable onPress={() => onOpen(item.id)}>
+          <Text>{item.title}</Text>
+        </Pressable>
+      )}
+    />
+  );
+}
+```
+
+It returns `{ conversations, isLoading, error, refetch, remove, supportsSessions }`. The list is
+fetched on mount (and again when the transport changes); `remove(id)` deletes through the transport
+and drops the item locally. Each item is an `AiConversationSummary`:
+`{ id, title, lastMessagePreview?, updatedAt, messageCount? }`.
+
+## From your backend
+
+Implement the three methods in your transport. `getHistory` returns
+`{ sessionId, messages: AiChatMessage[] }`; messages need at least `id`, `role`, `content` and
+`createdAt`, and may carry `functionCalls`, `reasoning`, `blocks` and the rest of the
+[message fields](/expo-ai-assistant/reference/types/).
+
+```tsx
+import { createSseTransport, type AiTransport } from 'expo-ai-assistant';
+
+const base = createSseTransport({
+  url: 'https://api.example.com/chat',
+  onEvent: ({ data }, ctx) => ctx.text(data), // map your events here
+});
+
+export const transport: AiTransport = {
+  ...base,
+  listSessions: async signal => (await fetch('https://api.example.com/sessions', { signal })).json(),
+  getHistory: async (sessionId, signal) =>
+    (await fetch(`https://api.example.com/sessions/${sessionId}`, { signal })).json(),
+  deleteSession: async sessionId => {
+    await fetch(`https://api.example.com/sessions/${sessionId}`, { method: 'DELETE' });
+  },
+};
+```

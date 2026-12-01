@@ -1,0 +1,67 @@
+---
+title: Accessibility
+description: Screen reader labels, roles and states the built-in UI sets, how to translate them, and what to add yourself.
+sidebar:
+  order: 19
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The built-in UI sets roles, labels and states on its controls, and every accessibility label comes
+from [`strings`](/expo-ai-assistant/guides/strings/) — so translating the UI translates what screen
+readers announce.
+
+## What is built in
+
+| Element | Role / state | Label (`strings` key) |
+| --- | --- | --- |
+| Titles of the full page, sheet, floating panel and fullscreen modal | `header` | — (the title text) |
+| Back, new chat, history buttons (full page) | `button` | `accessibilityBack`, `newConversation`, `historyTitle` |
+| Close / expand buttons, the floating backdrop | `button` | `accessibilityClose`, `accessibilityExpand` |
+| Modal card backdrop | — | `accessibilityClose` |
+| Floating button | `button` | `accessibilityAssistant` |
+| Send | `button`, `disabled` when there is nothing to send | `send` |
+| Stop | `button` | `stopGenerating` |
+| Copy, edit, regenerate / retry | `button` | `copy` / `copied`, `edit`, `regenerate` / `retry` |
+| 👍 / 👎 | `button`, `selected` | `feedbackGood`, `feedbackBad` |
+| Cancel editing | `button` | `cancelEdit` |
+| "Jump to latest" | `button` | `scrollToBottom` |
+| Typing indicator | — | `typing` |
+| Reasoning panel toggle | `button`, `expanded` | `reasoning` |
+| Tool card header (when it has data) | `button`, `expanded` | — (the tool label and status text) |
+| Table pagination | `button`, `disabled` | `previousPage`, `nextPage` |
+| Follow-up chips | `button` each; the row is labeled | `followUpSuggestions` |
+| Suggestion tiles | `button` | — (the suggestion label) |
+| History item delete | `button` | `delete` + the conversation title |
+
+The error line above the composer is a **polite live region**, so failures are announced when they
+appear.
+
+## What to know
+
+- **Streaming text isn't announced automatically.** The message bubbles have no live region, so a
+  screen reader reads a reply when the user moves to it. If your app needs announcements, use
+  `callbacks.onMessageComplete` with `AccessibilityInfo.announceForAccessibility`:
+
+  ```tsx
+  import { AccessibilityInfo } from 'react-native';
+  import type { AiAssistantCallbacks } from 'expo-ai-assistant';
+
+  const callbacks: AiAssistantCallbacks = {
+    onMessageComplete: message => AccessibilityInfo.announceForAccessibility(message.content),
+  };
+  ```
+
+- **Icon-only actions** (feedback thumbs, close, expand, send, stop) rely on their labels — keep
+  them meaningful when you translate.
+- **Custom renderers and slots** are yours to label. Content inside `toolRenderers`,
+  `renderMessage`, `renderInput` and the other slots gets no automatic accessibility props.
+- **Two titles have no `header` role** in 0.3.1: the history screen's title and the `card` modal's
+  title are plain text, so screen-reader heading navigation skips them.
+- **Colors** come from your theme. If you override tokens, check text contrast — especially
+  `text.400` / `text.500` (captions, placeholders, the disclaimer) against `bg` and `surface`.
+
+<Aside type="note">
+  If something isn't labeled the way you need, please
+  [open an issue](https://github.com/melihmuratpesmen/expo-ai-assistant/issues).
+</Aside>

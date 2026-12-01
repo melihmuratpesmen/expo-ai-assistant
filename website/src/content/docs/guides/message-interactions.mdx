@@ -1,0 +1,115 @@
+---
+title: Message interactions
+description: Copy, stop, regenerate and retry, edit and resend, thumbs up / down feedback, follow-up chips and analytics callbacks.
+sidebar:
+  order: 11
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every surface shows the same actions under messages. Most are built in; feedback appears once you
+provide a callback.
+
+| Feature | How |
+| --- | --- |
+| Copy | Built in for every message with text |
+| Stop | The send button becomes a stop button while a reply streams |
+| Regenerate / Retry | Built in on the latest reply; a failed reply shows **Retry** |
+| Edit & resend | **Edit** on user messages prefills the composer; sending replaces that turn and everything after |
+| Feedback | Provide `callbacks.onFeedback` to show 👍 / 👎 |
+| Follow-up chips | Transports send `suggestions`; chips appear under the latest reply |
+| Keep typing | The composer stays editable while a reply streams |
+| Analytics | `callbacks.onMessageComplete(message)` with final text, tool calls and `usage` |
+
+## Copy
+
+Copies the message text. It uses `expo-clipboard` when installed; otherwise it falls back to React
+Native's `Clipboard` when your React Native version still has it. If neither is available the
+button does nothing, so install `expo-clipboard` if you want copy to work everywhere:
+
+```bash
+npx expo install expo-clipboard
+```
+
+## Regenerate and retry
+
+The latest assistant reply has a **Regenerate** action once it is done. It re-sends the last user
+message and replaces the reply. If the reply failed, the same action reads **Retry**. Both are
+hidden while a reply streams.
+
+## Edit & resend
+
+**Edit** appears under user messages when nothing is streaming. Tapping it puts the composer into
+edit mode: the text is prefilled and a bar above the input shows `strings.editingMessage` with a
+cancel button. Sending replaces the edited message **and every message after it** with the new
+turn.
+
+## Feedback
+
+Providing `callbacks.onFeedback` turns on 👍 / 👎 under finished assistant replies (not under
+failed or empty ones):
+
+```tsx
+import type { AiAssistantCallbacks } from 'expo-ai-assistant';
+
+const callbacks: AiAssistantCallbacks = {
+  onFeedback: (message, feedback) => {
+    // feedback: 'up' | 'down' | null (null when the user cleared their rating)
+    analytics.track('assistant_feedback', { messageId: message.id, feedback });
+  },
+};
+
+<AiAssistantProvider config={config} callbacks={callbacks}>…</AiAssistantProvider>;
+```
+
+Tapping the selected thumb again clears the rating. The rating is stored on the message as
+`feedback`.
+
+## Follow-up chips
+
+Transports can offer follow-up prompts for the reply: `handlers.onSuggestions([...])` in a custom
+transport, `ctx.suggestions([...])` in `createSseTransport`, or a `data-suggestions` part from a
+Vercel AI SDK route. Each suggestion is `{ id, label, prompt }`. The chips show under the latest
+reply once it is done; tapping one sends its `prompt`.
+
+```tsx
+handlers.onSuggestions?.([
+  { id: 'more', label: 'Tell me more', prompt: 'Tell me more about that.' },
+  { id: 'short', label: 'Shorter', prompt: 'Say that in one sentence.' },
+]);
+```
+
+## Keep typing
+
+The composer stays editable while a reply streams, so the user can write the next question. The
+send button is replaced by stop until the reply ends.
+
+## Callbacks
+
+All callbacks are optional and go on `AiAssistantProvider`'s `callbacks` prop. Conversations read
+the latest callbacks when an event happens, so updating them never restarts a conversation; still,
+keep the object stable (module-level or memoized) to avoid re-rendering the message list.
+
+| Callback | Fires |
+| --- | --- |
+| `onMessageSent(text, conversationId)` | When a request starts (also for regenerate / retry) |
+| `onStreamStart(conversationId)` | Right after `onMessageSent` |
+| `onStreamEnd(conversationId)` | When the request settles — success, error or stop |
+| `onMessageComplete(message)` | A reply finished successfully |
+| `onError(error)` | Once per failed request, or history / session list load error |
+| `onToolComplete(tool)` | A tool call completed |
+| `onConversationCreated(conversationId)` | The transport returned an id for a conversation that had none |
+| `onFeedback(message, feedback)` | The user rated a reply (`null` when cleared) |
+
+## Building your own UI
+
+`AiChatController` exposes the same actions: `sendMessage(text)`, `regenerateLastResponse()`,
+`cancelStreaming()`, `startEdit(messageId)`, `submitEdit(text)`, `cancelEdit()` and
+`setFeedback(messageId, rating)`. `AiMessageList` shows the matching actions when you pass
+`onRegenerate`, `onEditMessage`, `onFeedback` and `onSelectSuggestion`. See
+[Headless](/expo-ai-assistant/guides/headless/).
+
+<Aside type="tip">
+  To hide an action everywhere, replace the message rendering with `slots.renderMessage`, or render
+  `AiMessageList` yourself without the corresponding handler.
+</Aside>

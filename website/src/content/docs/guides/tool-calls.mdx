@@ -1,0 +1,176 @@
+---
+title: Tool calls and custom renderers
+description: Show tool calls as cards, run OpenAI tools on the device, render results as tables or your own components, and display content blocks.
+sidebar:
+  order: 10
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+When the assistant uses a tool, the reply shows a **tool card**: the tool's label, a status
+(running, done, error) and — once it completes — the tool's result data. Any transport can produce
+tool cards; the OpenAI-compatible transport can also run tools on the device.
+
+## Where tool events come from
+
+| Transport | How |
+| --- | --- |
+| OpenAI-compatible | `tools` option — the model calls them, they run on the device (below) |
+| SSE | `ctx.toolStart`, `ctx.toolComplete`, `ctx.toolError` in `onEvent` |
+| Vercel AI SDK | Tool parts from your route (`tool-input-*`, `tool-output-available`, `tool-output-error`) |
+| Custom | `handlers.onToolStart`, `onToolComplete`, `onToolError` |
+| Mock | Table and summary demos for matching prompts |
+
+Each call becomes an `AiFunctionCall` on the reply's `functionCalls`:
+`{ id, name, label?, status: 'executing' | 'completed' | 'error', reasoning?, frontendData?, error? }`.
+`frontendData` is what the card shows. A `reasoning` text passed to `onToolStart` is shown while
+the tool runs; `error` is shown when it fails. `callbacks.onToolComplete` fires for every
+completed call.
+
+## OpenAI tool calling on the device
+
+Pass `tools` to `createOpenAICompatibleTransport`. The model decides when to call them; each call
+runs on the device, shows as a card, and its result is sent back to the model until it answers:
+
+```tsx
+import { createOpenAICompatibleTransport } from 'expo-ai-assistant';
+
+type Order = { id: string; total: number; status: string; createdAt: string };
+
+const transport = createOpenAICompatibleTransport({
+  baseUrl: 'https://your-app.example.com/api',
+  chatPath: '/chat',
+  model: 'gpt-4o-mini',
+  tools: [
+    {
+      name: 'getOrders',
+      label: 'Recent orders',
+      description: "List the signed-in user's recent orders",
+      parameters: { type: 'object', properties: { limit: { type: 'number' } } },
+      execute: async ({ limit = 5 }: { limit?: number }, { signal }) => {
+        const response = await fetch(`https://your-app.example.com/api/orders?limit=${limit}`, { signal });
+        return (await response.json()) as Order[];
+      },
+      // What the card shows (defaults to the result): arrays of objects become a table.
+      toFrontendData: (orders: Order[]) =>
+        orders.map(o => ({ id: o.id, total: o.total, status: o.status })),
+    },
+  ],
+});
+```
+
+- `parameters` is the JSON Schema of the arguments (default: an empty object schema).
+  `description` helps the model decide when to call the tool.
+- `execute(args, { signal, conversationId, context })` receives the parsed arguments, the request's
+  abort signal and the [app context](/expo-ai-assistant/guides/app-context/). Its return value is
+  sent to the model as JSON.
+- `toFrontendData(result, args)` picks what the card shows. Return `undefined` to show no data.
+- **Throwing** from `execute` marks the card as failed (with the error message) and tells the model
+  `{ "error": "…" }`. An unknown tool name or arguments that aren't valid JSON are reported the
+  same way.
+- `toolChoice` is sent as `tool_choice` (`'auto'`, `'none'`, `'required'` or a specific function).
+- `maxToolRoundtrips` (default 5) caps how many rounds of tool calls one reply may take.
+- Text the model writes between tool rounds is kept, separated by a blank line.
+
+<Aside type="caution" title="Current limits">
+  Tool calls and results are not replayed to the model on later turns — the next request only
+  carries the user and assistant text. There is no built-in approval step before a tool runs
+  either. Both are listed as deferred work. If a tool has side effects, ask for confirmation
+  inside `execute` or keep it on your server.
+</Aside>
+
+If your proxy pins the request body (as in the [Expo Router recipe](/expo-ai-assistant/recipes/expo-router-proxy/)),
+forward `tools` and `tool_choice` from the client request as well — otherwise the model never sees
+the tools.
+
+## How results render by default
+
+The card body depends on the shape of `frontendData`:
+
+| `frontendData` | Card body |
+| --- | --- |
+| Array of objects | A paginated table (`AiDataTable`) |
+| Object | A key / value list (null and undefined values are hidden) |
+| Empty array | `strings.noResults` |
+| Array without objects | `strings.noDisplayData` |
+| Other value | Its text |
+| `null` / `undefined` | No body — the card shows only the header and status |
+
+The table takes its columns from the **first row's keys**, hides `id` / `_id` columns, shows at
+most 6 columns and 10 rows per page, and scrolls horizontally. Keys become labels
+(`averageScore` → `Average Score`, `created_at` → `Created at`). Numbers use `toLocaleString()`,
+booleans `strings.yes` / `strings.no`, arrays of strings or numbers are joined, other arrays
+show `strings.itemCount(n)`, and objects show as JSON.
+
+Cards with data start expanded; tapping the header collapses them.
+
+## Custom card bodies
+
+Register your own component by **tool name** or by the **`type` field** of `frontendData`. The tool
+name is checked first:
+
+```tsx
+import { Text, View } from 'react-native';
+import { AiAssistantProvider, type AiRenderSlots, type AiToolRenderer } from 'expo-ai-assistant';
+
+type WeatherData = { type: 'weather'; city: string; tempC: number; summary: string };
+
+const WeatherCard: AiToolRenderer = ({ data }) => {
+  const weather = data as WeatherData;
+  return (
+    <View>
+      <Text>{weather.city}</Text>
+      <Text>
+        {weather.tempC}°C · {weather.summary}
+      </Text>
+    </View>
+  );
+};
+
+// Module level, so the object is stable.
+const slots: AiRenderSlots = { toolRenderers: { weather: WeatherCard } };
+
+<AiAssistantProvider config={config} slots={slots}>…</AiAssistantProvider>;
+```
+
+A renderer receives `{ functionCall, data }` (`data` is `frontendData`). It is used only for
+completed calls that have data; running and failed calls keep the built-in header. Unmatched tools
+fall back to the default rendering. A full walkthrough is in the
+[custom tool card recipe](/expo-ai-assistant/recipes/custom-tool-card/).
+
+To replace the **whole** card — header, status and body — use `slots.renderFunctionCall`:
+
+```tsx
+const slots: AiRenderSlots = {
+  renderFunctionCall: call => <MyToolRow call={call} />,
+};
+```
+
+## Using the table on its own
+
+`AiDataTable` is exported, so you can show the same table anywhere inside the provider, for
+example in a custom renderer:
+
+```tsx
+import { AiDataTable, type AiToolRenderer } from 'expo-ai-assistant';
+
+const OrdersCard: AiToolRenderer = ({ data }) => (
+  <AiDataTable rows={(data as { rows: Record<string, unknown>[] }).rows} />
+);
+```
+
+## Content blocks
+
+Messages can also carry structured `blocks` (`ContentBlock[]`): `text`, `heading`, `list`, `code`,
+`table`, `blockquote`, `alert`, `metric` and `divider`. When a message has blocks, the bubble
+renders them with `AiMessageContent` instead of its text; consecutive `metric` blocks form a
+two-column grid. Replace the rendering with `slots.renderContentBlocks(blocks, trailingText)`.
+
+`normalizeContentBlocks(raw)` turns loose provider payloads into typed blocks (unknown types with a
+`content` string become text), and `contentBlocksToPlainString(blocks)` flattens them.
+
+<Aside type="note">
+  The transport handlers have no block events, so the built-in transports never produce blocks.
+  Blocks render for messages that already carry them — for example messages your transport's
+  `getHistory` returns.
+</Aside>

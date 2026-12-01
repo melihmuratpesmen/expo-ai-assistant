@@ -1,0 +1,149 @@
+---
+title: A custom tool card
+description: Render a tool result with your own component — keyed by tool name or by the type field of its data — and try it offline with the mock transport.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Tool results render as a table or a key / value list by default. For a richer card, register a
+component in `slots.toolRenderers`. This recipe builds a weather card.
+
+## 1. Give the result a type
+
+A renderer is matched by **tool name** first, then by the **`type` field** of the tool's
+`frontendData`. A `type` lets several tools (or several backends) share one card. With on-device
+OpenAI tools, add it in `toFrontendData`:
+
+```tsx title="lib/transport.ts"
+import { createOpenAICompatibleTransport } from 'expo-ai-assistant';
+
+export type WeatherData = { type: 'weather'; city: string; tempC: number; summary: string };
+
+export const transport = createOpenAICompatibleTransport({
+  baseUrl: 'https://your-app.example.com/api',
+  chatPath: '/chat',
+  model: 'gpt-4o-mini',
+  tools: [
+    {
+      name: 'getWeather',
+      label: 'Weather',
+      description: 'Current weather for a city',
+      parameters: {
+        type: 'object',
+        properties: { city: { type: 'string' } },
+        required: ['city'],
+      },
+      execute: async ({ city }: { city: string }, { signal }) => {
+        const response = await fetch(
+          `https://your-app.example.com/api/weather?city=${encodeURIComponent(city)}`,
+          { signal }
+        );
+        return (await response.json()) as { tempC: number; summary: string };
+      },
+      toFrontendData: (result: { tempC: number; summary: string }, args: { city: string }): WeatherData => ({
+        type: 'weather',
+        city: args.city,
+        tempC: result.tempC,
+        summary: result.summary,
+      }),
+    },
+  ],
+});
+```
+
+With other transports, put the same object in the tool result: `ctx.toolComplete({ id, frontendData })`
+in `createSseTransport`, the tool's `output` in a Vercel AI SDK route, or
+`handlers.onToolComplete({ id, name, frontendData })` in a custom transport.
+
+## 2. Write the card
+
+A renderer receives `{ functionCall, data }`. Use `useAiTheme()` and `AiText` so it matches the
+chat in light and dark mode:
+
+```tsx title="components/WeatherCard.tsx"
+import { StyleSheet, View } from 'react-native';
+import { AiText, useAiTheme, type AiToolRenderer } from 'expo-ai-assistant';
+import type { WeatherData } from '../lib/transport';
+
+export const WeatherCard: AiToolRenderer = ({ data }) => {
+  const theme = useAiTheme();
+  const weather = data as WeatherData;
+  return (
+    <View style={[styles.card, { backgroundColor: theme.colors.primary.subtle }]}>
+      <AiText variant="caption" style={{ color: theme.colors.text[500] }}>
+        {weather.city}
+      </AiText>
+      <AiText variant="title" weight="semibold">
+        {Math.round(weather.tempC)}°C
+      </AiText>
+      <AiText>{weather.summary}</AiText>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: { padding: 12, borderRadius: 12, gap: 4 },
+});
+```
+
+The card keeps its built-in header (label, status, collapse); your component replaces only the
+body. It is rendered only once the call has completed with data — while the tool runs, or if it
+fails, the built-in header shows the status.
+
+## 3. Register it
+
+Define the slots object once, outside your components, so it stays stable:
+
+```tsx title="app/_layout.tsx"
+import { Slot } from 'expo-router';
+import { AiAssistantProvider, type AiRenderSlots } from 'expo-ai-assistant';
+import { transport } from '../lib/transport';
+import { WeatherCard } from '../components/WeatherCard';
+
+const slots: AiRenderSlots = {
+  toolRenderers: {
+    weather: WeatherCard, // matches frontendData.type === 'weather'
+  },
+};
+
+export default function RootLayout() {
+  return (
+    <AiAssistantProvider config={{ transport }} slots={slots}>
+      <Slot />
+    </AiAssistantProvider>
+  );
+}
+```
+
+`toolRenderers: { getWeather: WeatherCard }` would match by tool name instead.
+
+## Try it offline
+
+The mock transport answers prompts with "summary", "overview" or "stats" by calling a
+`getOverview` tool with an object (`activeStudents`, `openTasks`, `averageScore`, `status`). Register
+a renderer under that name to see your card without a backend:
+
+```tsx
+import { AiText, createMockTransport, type AiRenderSlots, type AiToolRenderer } from 'expo-ai-assistant';
+
+const OverviewCard: AiToolRenderer = ({ data }) => {
+  const overview = data as { activeStudents: number; averageScore: number; status: string };
+  return (
+    <AiText>
+      {overview.activeStudents} students · average {overview.averageScore} · {overview.status}
+    </AiText>
+  );
+};
+
+const transport = createMockTransport();
+const slots: AiRenderSlots = { toolRenderers: { getOverview: OverviewCard } };
+```
+
+Then ask "Give me a short summary".
+
+<Aside type="tip">
+  Need a different header too, or no card chrome at all? `slots.renderFunctionCall(call)` replaces
+  the whole card for every tool. See [Tool calls](/expo-ai-assistant/guides/tool-calls/).
+</Aside>

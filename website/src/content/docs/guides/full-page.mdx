@@ -1,0 +1,118 @@
+---
+title: Full page
+description: A complete chat screen with a header, empty state, message list and keyboard-aware composer, plus a history screen.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`AiChatScreen` is a complete chat screen: a header (title, optional back button, new chat,
+optional history button), the conversation and the composer.
+
+```tsx
+import { AiAssistantProvider, createMockTransport } from 'expo-ai-assistant';
+import { AiChatScreen } from 'expo-ai-assistant/full-page';
+
+const transport = createMockTransport();
+
+export default function App() {
+  return (
+    <AiAssistantProvider config={{ transport }}>
+      <AiChatScreen />
+    </AiAssistantProvider>
+  );
+}
+```
+
+See [Installation](/expo-ai-assistant/getting-started/installation/) for the app-level setup
+(`GestureHandlerRootView`, `KeyboardProvider`, Reanimated).
+
+## The header
+
+The screen draws its own header and pads it by the top safe-area inset, so render it on a route
+without a navigator header.
+
+- **Title** — `title`, or `strings.assistantTitle` (default `AI Assistant`).
+- **Back** — shown only when you pass `onBackPress`.
+- **New chat** — always shown; starts a fresh conversation.
+- **History** — shown only when you pass `onOpenHistory`.
+
+## With Expo Router
+
+```tsx title="app/chat.tsx"
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { AiChatScreen } from 'expo-ai-assistant/full-page';
+
+export default function ChatRoute() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return (
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <AiChatScreen
+        conversationId={id ?? null}
+        onBackPress={() => router.back()}
+        onOpenHistory={() => router.push('/history')}
+      />
+    </>
+  );
+}
+```
+
+`AiAssistantProvider` goes in a layout above this route (for example `app/_layout.tsx`), so every
+screen shares the same transport, theme and strings.
+
+## Opening a saved conversation
+
+Pass `conversationId` and the screen loads that conversation through the transport's
+`getHistory`. While it loads (and the screen has no messages yet), a spinner is shown. With a
+transport that has no `getHistory`, nothing is loaded. See
+[Conversation history](/expo-ai-assistant/guides/conversation-history/) for the history screen and
+on-device storage.
+
+## Empty state and suggestions
+
+With no messages, the screen shows a welcome (`strings.welcomeTitle`, `strings.welcomeSubtitle`)
+and suggestion tiles. Tapping a tile sends its `prompt`. The default tiles are
+`DEFAULT_SUGGESTIONS` (generic prompts); pass your own:
+
+```tsx
+import type { AiSuggestion } from 'expo-ai-assistant';
+
+const suggestions: AiSuggestion[] = [
+  { id: 'orders', label: 'My recent orders', prompt: 'Show my recent orders', icon: 'receipt-outline' },
+  { id: 'help', label: 'Return an item', prompt: 'How do I return an item?' },
+];
+
+<AiChatScreen suggestions={suggestions} />;
+```
+
+`icon` is an optional [Ionicons](https://icons.expo.fyi/) glyph name. To replace the whole empty
+state, use the `renderEmpty` slot on the provider.
+
+## Inside a tab bar
+
+The composer lifts above the keyboard by the keyboard's height minus the space already below the
+screen. Inside a tab navigator, pass that space as `bottomInset`:
+
+```tsx
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { AiChatScreen } from 'expo-ai-assistant/full-page';
+
+export default function AssistantTab() {
+  const tabBarHeight = useBottomTabBarHeight();
+  return <AiChatScreen bottomInset={tabBarHeight} />;
+}
+```
+
+More in [Keyboard handling](/expo-ai-assistant/guides/keyboard/).
+
+## Sharing the conversation
+
+`chatId` makes the screen show the same conversation as other surfaces with that id — for
+example, "open full page" from a modal continues the same reply. See
+[Shared conversations](/expo-ai-assistant/guides/shared-conversations/).
+
+<Aside type="tip">
+  All props are listed in the [full-page reference](/expo-ai-assistant/reference/full-page/).
+</Aside>

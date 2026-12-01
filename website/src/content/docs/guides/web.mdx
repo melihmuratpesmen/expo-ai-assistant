@@ -1,0 +1,35 @@
+---
+title: Web (experimental)
+description: The state of react-native-web support — not verified yet, with the known limits.
+sidebar:
+  order: 20
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Not verified yet">
+  expo-ai-assistant targets iOS and Android. It is tested with Expo SDK 54 (iOS) and Expo SDK 58
+  (iOS and Android). Running it in the browser through react-native-web has **not been verified**,
+  so web is not a supported platform yet.
+</Aside>
+
+The [live demo](/expo-ai-assistant/demo/) is the example app exported for the web with the offline
+mock transport. It is a preview of the UI, not a statement of web support.
+
+## Known limits
+
+- **Keyboard.** react-native-keyboard-controller doesn't move anything on the web, and
+  web-specific keyboard handling is listed as deferred work.
+- **Enter key.** The composer is a multiline field, so in 0.3.1 Enter inserts a new line on
+  desktop browsers instead of sending; the send button works. A pending, unreleased change makes
+  Enter send (Shift+Enter for a new line).
+- **Bottom sheet.** `@gorhom/bottom-sheet` has web support of its own, but the bottom-sheet surface
+  hasn't been tested in browsers.
+- **History delete.** The history screen confirms deletion with React Native's `Alert.alert`,
+  which react-native-web doesn't implement as a dialog, so deleting from that screen may not work
+  in the browser.
+- **Keys.** A web bundle is public JavaScript. Everything in
+  [Keeping API keys off the device](/expo-ai-assistant/guides/api-keys/) applies even more.
+
+If you try it on the web, reports are welcome in the
+[issue tracker](https://github.com/melihmuratpesmen/expo-ai-assistant/issues).

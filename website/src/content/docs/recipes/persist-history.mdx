@@ -1,0 +1,124 @@
+---
+title: Persisting history on the device
+description: Save conversations with withLocalHistory and AsyncStorage or MMKV, keep users apart, and clear history on sign-out.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`withLocalHistory(transport, { storage })` saves every completed reply on the device and gives the
+transport `listSessions`, `getHistory` and `deleteSession`, so the
+[history screen](/expo-ai-assistant/guides/conversation-history/) works without a backend.
+
+## AsyncStorage
+
+`@react-native-async-storage/async-storage` matches the storage interface directly:
+
+```bash
+npx expo install @react-native-async-storage/async-storage
+```
+
+```tsx title="lib/assistant.ts"
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createOpenAICompatibleTransport, withLocalHistory } from 'expo-ai-assistant';
+
+export const transport = withLocalHistory(
+  createOpenAICompatibleTransport({
+    baseUrl: 'https://your-app.example.com/api',
+    chatPath: '/chat',
+    model: 'gpt-4o-mini',
+  }),
+  { storage: AsyncStorage, maxConversations: 50 }
+);
+```
+
+## MMKV
+
+Any object with `getItem`, `setItem` and `removeItem` works — synchronous or async. Wrap
+[react-native-mmkv](https://github.com/mrousavy/react-native-mmkv) in a small adapter:
+
+```tsx title="lib/mmkvStorage.ts"
+import { MMKV } from 'react-native-mmkv';
+import type { AiKeyValueStorage } from 'expo-ai-assistant';
+
+const mmkv = new MMKV({ id: 'assistant-history' });
+
+export const mmkvStorage: AiKeyValueStorage = {
+  getItem: key => mmkv.getString(key) ?? null,
+  setItem: (key, value) => mmkv.set(key, value),
+  removeItem: key => mmkv.delete(key),
+};
+```
+
+<Aside type="note">
+  This adapter uses the `MMKV` class API (`getString`, `set`, `delete`). If the version you
+  install exposes a different API, map the same three methods to it.
+</Aside>
+
+## One history per user
+
+Everything is stored under a `namespace` (default `expo-ai-assistant`): an index key
+(`<namespace>:index`) and one key per conversation (`<namespace>:conversation:<id>`). Give each
+signed-in user their own namespace, and create the transport when the user changes:
+
+```tsx
+import { useMemo } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createOpenAICompatibleTransport, withLocalHistory } from 'expo-ai-assistant';
+
+export function useAssistantTransport(userId: string) {
+  return useMemo(
+    () =>
+      withLocalHistory(
+        createOpenAICompatibleTransport({
+          baseUrl: 'https://your-app.example.com/api',
+          chatPath: '/chat',
+          model: 'gpt-4o-mini',
+        }),
+        { storage: AsyncStorage, namespace: `assistant:${userId}` }
+      ),
+    [userId]
+  );
+}
+```
+
+## Clearing history on sign-out
+
+Use the transport's own methods, so you don't depend on the key layout:
+
+```tsx
+import type { AiTransport } from 'expo-ai-assistant';
+
+export async function clearAssistantHistory(transport: AiTransport) {
+  const sessions = (await transport.listSessions?.()) ?? [];
+  for (const session of sessions) {
+    await transport.deleteSession?.(session.id);
+  }
+}
+```
+
+## Titles and limits
+
+- **Title** — the first user message, cut to 60 characters. Customize it with
+  `getTitle: messages => …`.
+- **Limit** — `maxConversations` (default 50); the oldest conversations are deleted.
+- **What is saved** — completed replies only (a failed or stopped reply is not saved), with their
+  reasoning, tool calls, follow-up suggestions and token usage.
+
+## Tests and previews
+
+`createMemoryStorage()` returns an in-memory store with the same interface — the example app uses
+it so its History tab works without native storage:
+
+```tsx
+import { createMemoryStorage, createMockTransport, withLocalHistory } from 'expo-ai-assistant';
+
+const transport = withLocalHistory(createMockTransport(), { storage: createMemoryStorage() });
+```
+
+<Aside type="caution">
+  The library writes conversations as plain JSON to the storage you pass and does not encrypt
+  them. If conversations can contain sensitive data, use an encrypted store or keep history on
+  your server instead.
+</Aside>

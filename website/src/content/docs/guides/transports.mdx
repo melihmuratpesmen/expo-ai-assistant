@@ -1,0 +1,206 @@
+---
+title: Transports
+description: Connect the chat to any backend — OpenAI-compatible APIs, Server-Sent Events, Vercel AI SDK routes, your own API, or an offline mock.
+sidebar:
+  order: 7
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+A **transport** is the only part of the library that talks to a backend. It receives the
+conversation, streams the reply back through callbacks and resolves with the final text. The UI
+never knows which provider is behind it.
+
+```tsx
+<AiAssistantProvider config={{ transport }}>…</AiAssistantProvider>
+```
+
+`config` accepts either `transport` (any `AiTransport`) or `openai` (options for the built-in
+OpenAI-compatible transport). When both are set, `transport` wins. Without either, the provider
+throws.
+
+| Factory | For |
+| --- | --- |
+| `createOpenAICompatibleTransport(options)` | OpenAI Chat Completions and compatible APIs, or your proxy in front of them |
+| `createSseTransport(options)` | Any backend that streams Server-Sent Events |
+| `createAiSdkTransport(options)` | Routes built with the Vercel AI SDK (`toUIMessageStreamResponse()`) |
+| `createMockTransport(options?)` | Offline demos and tests — no network |
+| `withLocalHistory(transport, options)` | Wraps any transport to save conversations on the device |
+
+All factories are exported from `expo-ai-assistant`. Full option tables are in the
+[transports reference](/expo-ai-assistant/reference/transports/).
+
+<Aside type="caution">
+  Create a transport once — at module level or in `useMemo` — not inline on every render. The
+  provider treats a new transport object as a new backend (history lists are fetched again). The
+  `config.openai` shorthand is the exception: the provider keeps it stable and reads the latest
+  options on every request, so inline objects are fine there.
+</Aside>
+
+## OpenAI-compatible
+
+The default transport streams `POST {baseUrl}{chatPath}` with `stream: true` and parses the SSE
+reply. `baseUrl` defaults to `https://api.openai.com/v1`, `chatPath` to `/chat/completions`.
+
+```tsx
+import { createOpenAICompatibleTransport } from 'expo-ai-assistant';
+
+const transport = createOpenAICompatibleTransport({
+  baseUrl: 'https://your-app.example.com/api', // your proxy
+  chatPath: '/chat',
+  model: 'gpt-4o-mini',
+  systemPrompt: 'You are the in-app assistant of Acme Shop. Answer briefly.',
+  getHeaders: async () => ({ Authorization: `Bearer ${await getSessionToken()}` }),
+});
+```
+
+What it sends: `model`, `stream: true`, `temperature`, `messages` (your `systemPrompt`, the
+[app context](/expo-ai-assistant/guides/app-context/) as a system message, prior user / assistant
+turns and the new user message), plus `tools`, `tool_choice` and `stream_options` when configured,
+and finally `extraBody`, which can override any of them.
+
+What it reads: `content` deltas, `reasoning_content` / `reasoning` deltas (shown in the "Thinking"
+panel), `tool_calls` (see [Tool calls](/expo-ai-assistant/guides/tool-calls/)), `usage` (with
+`includeUsage: true`) and in-stream `error` objects.
+
+- `apiKey` is optional and sent as `Authorization: Bearer …`. Leave it out in production and let a
+  server add the key — see [Keeping API keys off the device](/expo-ai-assistant/guides/api-keys/).
+- `mapMessages(messages, userMessage)` replaces the default message mapping completely; your
+  `systemPrompt` and the app context are then **not** added for you.
+- When the request has no `conversationId`, the result uses the `id` of the first streamed chunk.
+- `timeoutMs` defaults to 300000 (5 minutes). `onUnauthorized` is called on HTTP 401.
+
+The [providers recipe](/expo-ai-assistant/recipes/openai-compatible-providers/) shows `baseUrl`
+setups for OpenRouter, Groq and Ollama.
+
+## Server-Sent Events
+
+For your own API that streams SSE, map each event to a chat update in `onEvent`. Networking, SSE
+parsing, cancellation and HTTP errors are handled for you:
+
+```tsx
+import { createSseTransport } from 'expo-ai-assistant';
+
+const transport = createSseTransport({
+  url: 'https://api.example.com/chat',
+  getHeaders: async () => ({ Authorization: `Bearer ${await getToken()}` }),
+  onEvent: ({ event, data }, ctx) => {
+    if (data === '[DONE]') return;
+    const json = JSON.parse(data);
+    if (event === 'session') ctx.setConversationId(json.id);
+    if (event === 'token') ctx.text(json.text);
+    if (event === 'tool') ctx.toolStart({ id: json.id, name: json.name });
+    if (event === 'tool_result') ctx.toolComplete({ id: json.id, frontendData: json.data });
+    if (event === 'error') ctx.fail(json.message);
+  },
+});
+```
+
+`event` is the SSE `event:` field (undefined for plain `data:` events); multi-line `data:` fields
+are joined with `\n`. The `ctx` helpers:
+
+| Helper | Effect |
+| --- | --- |
+| `text(delta)` / `reasoning(delta)` | Append answer / reasoning text |
+| `toolStart`, `toolComplete`, `toolError` | Drive [tool cards](/expo-ai-assistant/guides/tool-calls/); `name` is remembered from `toolStart` |
+| `suggestions(list)` | Follow-up chips under the reply |
+| `setConversationId`, `setMessageId`, `setUsage` | Values returned with the final result |
+| `fail(message)` | Fail the reply; the error is thrown when the response ends |
+| `params` | The request being answered |
+
+The default request body is `{ messages: [{ role, content }], message, conversationId, context }`.
+Replace it with `body: params => ({ … })`. `url` can also be a function of the request, and
+`method: 'GET'` sends no body.
+
+## Vercel AI SDK routes
+
+A route that returns `streamText(…).toUIMessageStreamResponse()` works as-is:
+
+```tsx
+import { createAiSdkTransport } from 'expo-ai-assistant';
+
+const transport = createAiSdkTransport({
+  api: 'https://your-app.example.com/api/chat',
+  toolLabels: { getWeather: 'Weather' },
+});
+```
+
+The transport posts `{ id, messages, trigger: 'submit-message' }` with `UIMessage`s (text parts),
+plus `context` when the provider has one and any extra `body` fields. `id` becomes the
+conversation id for later turns. Text, reasoning and tool parts render in the chat; a
+`data-suggestions` part whose `data` is `[{ id, label, prompt }]` shows follow-up chips; an
+`error` part fails the reply. The [AI SDK recipe](/expo-ai-assistant/recipes/vercel-ai-sdk/) has
+a complete route.
+
+## Your own transport
+
+Implement `streamChat` and call the handlers as data arrives. A transport doesn't have to stream —
+this one calls a JSON endpoint and delivers the reply in one piece:
+
+```tsx
+import type { AiTransport } from 'expo-ai-assistant';
+
+export const transport: AiTransport = {
+  async streamChat({ messages, userMessage, conversationId, context, signal, handlers }) {
+    const response = await fetch('https://api.example.com/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        history: messages.map(m => ({ role: m.role, content: m.content })),
+        message: userMessage,
+        conversationId,
+        context,
+      }),
+      signal,
+    });
+    if (!response.ok) throw new Error(`Request failed (${response.status})`);
+    const data: { reply: string; sessionId: string } = await response.json();
+    handlers.onTextDelta?.(data.reply, data.reply);
+    return { text: data.reply, conversationId: data.sessionId };
+  },
+};
+```
+
+The contract:
+
+- **Throw** on fatal errors. The message is shown under the composer and reported once through
+  `callbacks.onError`; the reply gets a **Retry** action.
+- When `signal` aborts (the user pressed stop, or the conversation was replaced), reject — ideally
+  with an error named `AbortError`. Results and errors that arrive after an abort are ignored.
+- `messages` are the prior turns. Assistant replies that produced nothing (failed or stopped before
+  any output) are already removed.
+- `handlers.onTextDelta(delta, snapshot)` and `onReasoningDelta(delta, snapshot)` take the new
+  piece **and** the full text so far.
+- `handlers.onError(message)` is for non-fatal problems: it shows the message but does not end the
+  reply.
+- Return `{ text, conversationId?, messageId?, usage? }`. A new `conversationId` triggers
+  `callbacks.onConversationCreated`.
+
+The optional `listSessions`, `getHistory` and `deleteSession` methods power the
+[history screen](/expo-ai-assistant/guides/conversation-history/).
+
+## Mock transport
+
+`createMockTransport()` needs no network and no key. It streams a short "thinking" text and an
+echo reply, and offers follow-up chips. Prompts that mention a table, list, students, rows or data
+produce a tool card with a table; summary / overview / stats prompts produce a key-value card.
+
+<Tabs>
+  <TabItem label="Defaults">
+    ```tsx
+    const transport = createMockTransport();
+    ```
+  </TabItem>
+  <TabItem label="Custom reply">
+    ```tsx
+    const transport = createMockTransport({
+      tokenDelayMs: 0, // no delay between characters
+      disableToolDemos: true,
+      followUps: false,
+      reply: (userMessage, history) => `(${history.length} earlier messages) You asked: ${userMessage}`,
+    });
+    ```
+  </TabItem>
+</Tabs>
+
+It also keeps an in-memory session list, so the history screen works in demos.

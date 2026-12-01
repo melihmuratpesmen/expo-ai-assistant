@@ -1,0 +1,129 @@
+---
+title: Bottom sheet
+description: A quick-ask chat in a @gorhom/bottom-sheet, opened from anywhere with useAiQuickAsk.
+sidebar:
+  order: 4
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+`AiQuickAskProvider` adds a chat bottom sheet to your app. Any component below it can open the
+sheet with `useAiQuickAsk()` — optionally with a first message, so "Ask about this" buttons answer
+right away.
+
+<Steps>
+
+1. Install the optional peer (it needs Gesture Handler and Reanimated, which the library already
+   requires):
+
+   ```bash
+   npx expo install @gorhom/bottom-sheet
+   ```
+
+2. Wrap your screens. The sheet is drawn over the provider's parent, so place the provider high in
+   the tree — inside `AiAssistantProvider`, around your navigator or screen content:
+
+   ```tsx
+   import { AiQuickAskProvider } from 'expo-ai-assistant/bottom-sheet';
+
+   <AiAssistantProvider config={config}>
+     <AiQuickAskProvider onOpenFullPage={id => openChatScreen(id)}>
+       <AppNavigator />
+     </AiQuickAskProvider>
+   </AiAssistantProvider>;
+   ```
+
+3. Open it from any component below the provider:
+
+   ```tsx
+   import { Button } from 'react-native';
+   import { useAiQuickAsk } from 'expo-ai-assistant/bottom-sheet';
+
+   export function AskAboutOrder({ orderId }: { orderId: string }) {
+     const { open } = useAiQuickAsk();
+     return (
+       <Button
+         title="Ask about this order"
+         onPress={() => open({ initialMessage: `What is the status of order ${orderId}?` })}
+       />
+     );
+   }
+   ```
+
+</Steps>
+
+## Opening and closing
+
+`useAiQuickAsk()` returns `{ isActive, open, close, controller }`:
+
+- `open(options?)` — mounts and shows the sheet. `initialMessage` is sent immediately.
+  `reset` starts a new conversation first; it defaults to `true`, or `false` when the provider has
+  a `chatId` (so opening continues the shared conversation).
+- `close()` — closes the sheet. Without a `chatId`, a streaming reply is stopped.
+- `isActive` — whether the sheet is open.
+- `controller` — the sheet's conversation store, for [headless](/expo-ai-assistant/guides/headless/)
+  use.
+
+The user can also close the sheet by panning it down, tapping the backdrop or the close button in
+its header. The sheet is only mounted while it is open.
+
+<Aside type="tip">
+  `useAiQuickAsk()` does not re-render while a reply streams, so it is the right hook for buttons.
+  Need the live conversation next to the controls? `useAiQuickAskSession()` returns
+  `{ isActive, open, close, chat }`, where `chat` re-renders on every streamed update.
+</Aside>
+
+## Snap points and `expandOnSend`
+
+The sheet opens at the first snap point. Defaults: `['58%', '90%']`.
+
+```tsx
+<AiQuickAskProvider snapPoints={['45%', '92%']}>…</AiQuickAskProvider>
+```
+
+`@gorhom/bottom-sheet` locks the list's scrolling below the top snap point, so a long reply would
+be cut off at the lower one. That's why the sheet expands to its **top** snap point whenever a new
+message is added (and opens there when `open()` has an `initialMessage`). Pass
+`expandOnSend={false}` to keep the user's position.
+
+## Header and full page
+
+The sheet's header shows the title (`title`, or `strings.assistantTitle`), a close button and —
+when you pass `onOpenFullPage` — an expand button. It stays pinned while the list scrolls.
+`onOpenFullPage(conversationId)` closes the sheet and hands you the conversation id so you can
+navigate to an [`AiChatScreen`](/expo-ai-assistant/guides/full-page/). Use a shared `chatId` to
+continue the live conversation instead — see
+[Shared conversations](/expo-ai-assistant/guides/shared-conversations/).
+
+## Suggestions
+
+With an empty conversation the sheet shows the welcome text and up to four suggestion tiles
+(`suggestions`, default `DEFAULT_SUGGESTIONS`).
+
+## Gestures and the keyboard
+
+The composer lives in the sheet's footer, so dragging the list and dragging the sheet keep working
+together. The sheet handles the keyboard itself (gorhom's `keyboardBehavior="interactive"` with
+`keyboardBlurBehavior="restore"`); the composer does not add its own lift.
+
+<Aside type="caution" title="Android keyboard fix not released yet">
+  In 0.3.1 the sheet's composer can stay behind the keyboard on Android (edge-to-edge Expo SDK 54+
+  apps, or while a full-page chat is mounted). A fix — gorhom's `adjustPan` mode, and keeping the
+  sheet below the top safe area — is merged and waiting for the next release. See
+  [Keyboard handling](/expo-ai-assistant/guides/keyboard/).
+</Aside>
+
+## Building blocks for your own sheet
+
+`expo-ai-assistant/bottom-sheet` also exports:
+
+- `AiBottomSheetChatInput` — `AiChatInput` wired to gorhom's `BottomSheetTextInput`; usable in any
+  gorhom sheet.
+- `AiBottomSheetTextInput` — gorhom's `BottomSheetTextInput`, typed as a `TextInput` component
+  (pass it as `TextInputComponent`).
+- `AiQuickAskMessages` — the sheet's message list. It reads the conversation from
+  `useAiQuickAsk()`, so it only works inside `AiQuickAskProvider`.
+- `AI_QUICK_ASK_INPUT_OVERLAY_HEIGHT` — the bottom padding (112) that keeps the last message clear
+  of the footer.
+
+All props are in the [bottom-sheet reference](/expo-ai-assistant/reference/bottom-sheet/).

@@ -1,0 +1,91 @@
+---
+title: Keyboard handling
+description: How each surface keeps the composer above the keyboard on iOS and Android, including Expo Go, tab bars and your own bottom bars.
+sidebar:
+  order: 16
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Keyboard handling is built in and works per surface. The one requirement is
+`react-native-keyboard-controller`'s `KeyboardProvider` at the root of your app (see
+[Installation](/expo-ai-assistant/getting-started/installation/)).
+
+## Full page and modal
+
+The composer (`AiChatFooter`) moves up with a `translateY` transform — not padding — by the
+keyboard height minus the space already below it. By default that space is the bottom safe-area
+inset; an opaque fill under the lifted composer keeps the chat from showing through the gap.
+
+- **iOS** follows react-native-keyboard-controller's animated keyboard height.
+- **Android**: while a lifting composer is mounted, the library sets the window's soft-input mode
+  to "adjust nothing" (and restores the default when it unmounts), then moves the composer by the
+  keyboard height reported by react-native-keyboard-controller.
+- **Fallback** — when react-native-keyboard-controller's events don't reach JavaScript (Android in
+  Expo Go, for example), the composer uses React Native's own keyboard events and measures its
+  position, lifting by the real overlap. This also stays correct in windows that already shrink for
+  the keyboard, such as a `Modal` or an `adjustResize` activity.
+
+The message list scrolls to the latest message when the keyboard opens (if the user was at the
+bottom), dismisses the keyboard on drag, and keeps taps on its buttons working while the keyboard
+is up.
+
+### Tab bars and other bars below the screen
+
+If something sits below the chat — a tab bar, a custom bottom bar — tell the full page how tall it
+is, so the composer isn't lifted too far:
+
+```tsx
+const tabBarHeight = useBottomTabBarHeight(); // from @react-navigation/bottom-tabs
+<AiChatScreen bottomInset={tabBarHeight} />;
+```
+
+In a headless screen, pass `bottomInset` to `AiChatFooter`.
+
+## Floating
+
+While the quick input bubble is open, the bubble and the button move up together so they stay
+above the keyboard (with a small gap). The chat panel lifts itself the same way. On Android the
+overlay keeps its full-height layout while the keyboard is open, so the button doesn't jump or
+lose its position when the window resizes.
+
+## Bottom sheet
+
+`@gorhom/bottom-sheet` moves the sheet itself (`keyboardBehavior="interactive"`,
+`keyboardBlurBehavior="restore"`). The composer uses gorhom's `BottomSheetTextInput` and doesn't add
+its own lift.
+
+<Aside type="caution" title="Unreleased fix">
+  In 0.3.1 the sheet's composer can stay behind the keyboard on Android — in edge-to-edge apps (Expo
+  SDK 54+) or while a full-page chat is mounted — and on iOS the sheet's header can rise under the
+  status bar while the keyboard is open. The fix (gorhom's `adjustPan` keyboard mode on Android,
+  and stopping the sheet below the top safe area) is merged and ships in the next release.
+</Aside>
+
+## Your own bottom bar
+
+`useScreenBottomKeyboardLift(enabled?, bottomInset?)` returns the same animated lift as a
+Reanimated style. Apply it to an `Animated.View` around your bar:
+
+```tsx
+import Animated from 'react-native-reanimated';
+import { useScreenBottomKeyboardLift } from 'expo-ai-assistant';
+
+export function MyComposerBar({ children }: { children: React.ReactNode }) {
+  const liftStyle = useScreenBottomKeyboardLift();
+  return <Animated.View style={liftStyle}>{children}</Animated.View>;
+}
+```
+
+`bottomInset` defaults to the bottom safe-area inset. The hook also falls back to React Native's
+keyboard events, but it can't measure your bar, so it assumes the window doesn't resize for the
+keyboard. `AiChatFooter` measures its position and is the safer choice for a full composer.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| The composer doesn't move at all | `KeyboardProvider` wraps the app; Reanimated is set up |
+| The composer floats too high inside tabs | Pass the tab bar height as `bottomInset` |
+| The sheet's composer stays under the keyboard on Android | The unreleased fix above |
+| Web | Web-specific keyboard handling isn't implemented — see [Web](/expo-ai-assistant/guides/web/) |

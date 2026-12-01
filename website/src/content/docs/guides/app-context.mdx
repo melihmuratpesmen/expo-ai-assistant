@@ -1,0 +1,107 @@
+---
+title: App context and composer accessories
+description: Tell the assistant where the user is, and add your own buttons (attachments, voice…) to the composer.
+sidebar:
+  order: 12
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## App context
+
+`context` on `AiAssistantProvider` is sent with every request as `AiTransportStreamParams.context`
+— the current screen, the record the user is looking at, their locale. Pass an object, or a
+function that is called at send time so it reads the latest app state:
+
+```tsx
+<AiAssistantProvider
+  config={config}
+  context={() => ({ screen: currentRoute.name, orderId: currentRoute.params?.orderId, locale })}
+>
+  …
+</AiAssistantProvider>
+```
+
+The value is a plain `Record<string, unknown>`; returning `undefined` sends no context.
+
+### How each transport sends it
+
+| Transport | Where the context goes |
+| --- | --- |
+| OpenAI-compatible | A system message: `Context from the app (JSON): {…}` (after `systemPrompt`). An empty object adds nothing. |
+| SSE | The default body's `context` field (or wherever your `body` function puts it) |
+| Vercel AI SDK | A top-level `context` field in the request body |
+| Custom | `params.context` in `streamChat` |
+
+OpenAI tools also receive it: `execute(args, { context })`.
+
+Customize the OpenAI-compatible system message with `formatContext`; return `undefined` to leave it
+out:
+
+```tsx
+createOpenAICompatibleTransport({
+  baseUrl,
+  model: 'gpt-4o-mini',
+  formatContext: context =>
+    context.screen ? `The user is on the "${String(context.screen)}" screen.` : undefined,
+});
+```
+
+<Aside type="caution">
+  Context ends up in the model's prompt. Send only what the assistant needs, and don't rely on it
+  for authorization — your server should check what the user may access.
+</Aside>
+
+## Composer accessories
+
+Add your own buttons inside the built-in composer with `slots.renderInputAccessory`. It is called
+for both sides of the text field; return `null` for a side you don't need:
+
+```tsx
+import { AiAssistantProvider, type AiRenderSlots } from 'expo-ai-assistant';
+
+const slots: AiRenderSlots = {
+  renderInputAccessory: ({ side, isStreaming }) =>
+    side === 'left' ? <AttachButton disabled={isStreaming} /> : <MicButton />,
+};
+
+<AiAssistantProvider config={config} slots={slots}>…</AiAssistantProvider>;
+```
+
+The left accessory sits before the text field, the right one between the text field and the send
+button. It applies on every surface.
+
+<Aside type="note">
+  The library does not handle attachments or voice input itself yet — accessories are where you
+  plug in your own. Both are listed as deferred work.
+</Aside>
+
+## Replacing the composer
+
+`slots.renderInput` replaces the whole input on every surface. It receives `AiInputSlotProps`:
+
+| Prop | |
+| --- | --- |
+| `onSend(text)` | Send (or submit an edit) |
+| `disabled` | Whether input is disabled |
+| `placeholder` | The surface's placeholder |
+| `isStreaming`, `onStop` | Streaming state and the stop action |
+| `TextInputComponent` | The surface's text input — the bottom sheet passes gorhom's `BottomSheetTextInput` |
+| `defaultValue`, `autoFocus` | Set while a message is being edited |
+
+When you build your own input for the sheet, render `TextInputComponent` (falling back to
+`TextInput`) so the sheet's keyboard handling keeps working.
+
+## `AiChatInput` props
+
+Rendering `AiChatInput` yourself (in a [headless](/expo-ai-assistant/guides/headless/) screen, or
+from `renderInput`)? Beyond `onSend`, `isStreaming` and `onStop` it takes:
+
+- `value` / `onChangeText` — controlled text
+- `defaultValue` — initial text when uncontrolled
+- `maxLength`, `placeholder`, `autoFocus`, `disabled`
+- `textInputProps` — extra `TextInput` props (`autoCorrect`, `keyboardAppearance`, `testID`, …)
+- `leftAccessory`, `rightAccessory` — React nodes on either side of the field
+- `TextInputComponent` — a replacement text input component
+
+See the [components reference](/expo-ai-assistant/reference/components/) for types and defaults.

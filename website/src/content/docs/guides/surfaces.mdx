@@ -1,0 +1,69 @@
+---
+title: Surfaces
+description: The four ways to present the assistant — full page, floating button, bottom sheet and modal — and how to choose between them.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A **surface** is a ready-made way to put the chat on screen. expo-ai-assistant ships four of them
+over one shared core. Each surface has its own entry point, and surfaces never import each other —
+you only bundle what you import, and you compose them yourself when you need to.
+
+| Surface | Import | Main API | Extra peer |
+| --- | --- | --- | --- |
+| Full page | `expo-ai-assistant/full-page` | `AiChatScreen`, `AiConversationHistoryScreen` | — |
+| Floating | `expo-ai-assistant/floating` | `AiFloatingOverlay` | — |
+| Bottom sheet | `expo-ai-assistant/bottom-sheet` | `AiQuickAskProvider`, `useAiQuickAsk` | `@gorhom/bottom-sheet` |
+| Modal | `expo-ai-assistant/modal` | `AiChatModalProvider`, `useAiChatModal` | — |
+
+The core entry, `expo-ai-assistant`, holds the provider, hooks, transports and the building blocks
+the surfaces are made of. You can also skip the surfaces entirely and
+[build your own screen](/expo-ai-assistant/guides/headless/).
+
+## What every surface shares
+
+All surfaces render the same building blocks — `AiConversationView` (messages, loading and empty
+states), `AiMessageList` and `AiChatFooter` (the composer). So everything you configure on
+`AiAssistantProvider` behaves the same on every surface:
+
+- [theme tokens](/expo-ai-assistant/guides/theming/) and [strings](/expo-ai-assistant/guides/strings/)
+- render slots: `renderMessage`, `renderInput`, `renderInputAccessory`, `renderEmpty`,
+  `renderFunctionCall`, `renderContentBlocks`, `toolRenderers`
+- [message interactions](/expo-ai-assistant/guides/message-interactions/): copy, edit & resend,
+  regenerate / retry, feedback, follow-up chips
+- callbacks such as `onMessageComplete` and `onError`
+
+Every surface also accepts a `chatId`. Surfaces with the same id show one
+[shared conversation](/expo-ai-assistant/guides/shared-conversations/).
+
+## Choosing a surface
+
+| You want… | Use |
+| --- | --- |
+| A dedicated "Assistant" screen or tab, with a header and history | [Full page](/expo-ai-assistant/guides/full-page/) |
+| An always-available button on top of your screens | [Floating](/expo-ai-assistant/guides/floating/) |
+| A quick question about the current screen, without leaving it | [Bottom sheet](/expo-ai-assistant/guides/bottom-sheet/) or [Modal](/expo-ai-assistant/guides/modal/) |
+| The quick-ask flow without adding `@gorhom/bottom-sheet` | [Modal](/expo-ai-assistant/guides/modal/) |
+| A floating button that opens your sheet, modal or full page | [Composing surfaces](/expo-ai-assistant/guides/composing-surfaces/) |
+| Your own layout | [Headless](/expo-ai-assistant/guides/headless/) |
+
+## Dependency isolation
+
+Only the bottom-sheet entry imports `@gorhom/bottom-sheet`, which is why that peer is optional.
+
+| Import path | Pulls `@gorhom/bottom-sheet`? |
+| --- | --- |
+| `expo-ai-assistant` | No |
+| `expo-ai-assistant/full-page` | No |
+| `expo-ai-assistant/floating` | No |
+| `expo-ai-assistant/modal` | No |
+| `expo-ai-assistant/bottom-sheet` | Yes (peer) |
+
+The repository checks this in CI with `npm run verify:gorhom`.
+
+<Aside>
+  Import only the public entries listed above. The package's `exports` map does not expose
+  internal paths — see the [exports reference](/expo-ai-assistant/reference/exports/).
+</Aside>
