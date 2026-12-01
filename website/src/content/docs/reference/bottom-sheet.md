@@ -74,6 +74,6 @@ Returns `AiQuickAskContextValue` — `{ isActive, open, close, chat }`, where `c
 | Export | |
 | --- | --- |
 | `AiQuickAskMessages` | The sheet's message list (`BottomSheetFlatList`). Props: `suggestions?: AiSuggestion[]`, `header?: ReactElement \| null` (sticky). Reads the conversation from `useAiQuickAsk()`, so it only works inside `AiQuickAskProvider` and inside the gorhom sheet. |
-| `AiBottomSheetChatInput` | `AiChatInput` with gorhom's `BottomSheetTextInput`. Takes `AiChatInputProps` without `TextInputComponent`. |
-| `AiBottomSheetTextInput` | gorhom's `BottomSheetTextInput`, typed as `ComponentType<TextInputProps>` |
+| `AiBottomSheetChatInput` | `AiChatInput` with `AiBottomSheetTextInput` as its text field. Takes `AiChatInputProps` without `TextInputComponent`. |
+| `AiBottomSheetTextInput` | gorhom's `BottomSheetTextInput` on iOS and Android, React Native's plain `TextInput` on web (gorhom's input throws on blur under react-native-web). Typed as `ComponentType<TextInputProps>`. |
 | `AI_QUICK_ASK_INPUT_OVERLAY_HEIGHT` | `112` — bottom padding that keeps the last message clear of the sheet footer |

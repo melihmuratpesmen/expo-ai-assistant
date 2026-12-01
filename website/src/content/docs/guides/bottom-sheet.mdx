@@ -117,10 +117,10 @@ together. The sheet handles the keyboard itself (gorhom's `keyboardBehavior="int
 
 `expo-ai-assistant/bottom-sheet` also exports:
 
-- `AiBottomSheetChatInput` — `AiChatInput` wired to gorhom's `BottomSheetTextInput`; usable in any
-  gorhom sheet.
-- `AiBottomSheetTextInput` — gorhom's `BottomSheetTextInput`, typed as a `TextInput` component
-  (pass it as `TextInputComponent`).
+- `AiBottomSheetChatInput` — `AiChatInput` wired to `AiBottomSheetTextInput`; usable in any gorhom
+  sheet.
+- `AiBottomSheetTextInput` — gorhom's `BottomSheetTextInput` on iOS and Android and a plain
+  `TextInput` on web, typed as a `TextInput` component (pass it as `TextInputComponent`).
 - `AiQuickAskMessages` — the sheet's message list. It reads the conversation from
   `useAiQuickAsk()`, so it only works inside `AiQuickAskProvider`.
 - `AI_QUICK_ASK_INPUT_OVERLAY_HEIGHT` — the bottom padding (112) that keeps the last message clear
