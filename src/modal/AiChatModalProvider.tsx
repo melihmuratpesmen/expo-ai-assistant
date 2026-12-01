@@ -141,7 +141,9 @@ export function AiChatModalProvider({
                   <View
                     style={[styles.cardHeader, { borderBottomColor: theme.colors.border.DEFAULT }]}
                   >
-                    <AiText weight="semibold">{title}</AiText>
+                    <AiText weight="semibold" accessibilityRole="header">
+                      {title}
+                    </AiText>
                     <View style={styles.headerActions}>
                       {onOpenFullPage ? (
                         <Pressable
