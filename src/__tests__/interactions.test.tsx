@@ -1,5 +1,12 @@
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AiAssistantProvider } from '../provider/AiAssistantProvider';
@@ -9,6 +16,8 @@ import { useAiChat } from '../hooks/useAiChat';
 import { AiChatScreen } from '../full-page';
 import { AiChatModalProvider, useAiChatModal } from '../modal';
 import { AiChatInput } from '../components/AiChatInput';
+import { AiInputBubble } from '../floating/AiInputBubble';
+import { lightTheme } from '../theme/defaultTheme';
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -328,5 +337,116 @@ describe('AiChatInput', () => {
         expect(StyleSheet.flatten(input.props.style).outlineStyle).toBeUndefined();
       });
     });
+  });
+
+  describe('focus cue', () => {
+    const borderColor = (element: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(element.props.style as StyleProp<ViewStyle>)?.borderColor;
+
+    async function renderInput(onFocus?: jest.Mock, onBlur?: jest.Mock) {
+      const { transport } = createControlledTransport();
+      await render(
+        <Providers transport={transport}>
+          <AiChatInput onSend={jest.fn()} textInputProps={{ onFocus, onBlur }} />
+        </Providers>
+      );
+      const input = screen.getByPlaceholderText('Type a message...');
+      const container = input.parent!;
+      return { input, container };
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('on web: the border takes the primary colour while focused, and user handlers still run', async () => {
+      jest.replaceProperty(Platform, 'OS', 'web');
+      const onFocus = jest.fn();
+      const onBlur = jest.fn();
+      const { input, container } = await renderInput(onFocus, onBlur);
+      expect(borderColor(container)).toBe(lightTheme.colors.border.DEFAULT);
+
+      const focusEvent = { nativeEvent: {} };
+      await act(async () => {
+        fireEvent(input, 'focus', focusEvent);
+      });
+      expect(onFocus).toHaveBeenCalledWith(focusEvent);
+      expect(borderColor(screen.getByPlaceholderText('Type a message...').parent!)).toBe(
+        lightTheme.colors.primary.DEFAULT
+      );
+
+      const blurEvent = { nativeEvent: {} };
+      await act(async () => {
+        fireEvent(screen.getByPlaceholderText('Type a message...'), 'blur', blurEvent);
+      });
+      expect(onBlur).toHaveBeenCalledWith(blurEvent);
+      expect(borderColor(screen.getByPlaceholderText('Type a message...').parent!)).toBe(
+        lightTheme.colors.border.DEFAULT
+      );
+    });
+
+    it('on native: passes the user handlers through and keeps the border', async () => {
+      const onFocus = jest.fn();
+      const onBlur = jest.fn();
+      const { input } = await renderInput(onFocus, onBlur);
+      expect(input.props.onFocus).toBe(onFocus);
+      expect(input.props.onBlur).toBe(onBlur);
+      await act(async () => {
+        fireEvent(input, 'focus', { nativeEvent: {} });
+      });
+      expect(onFocus).toHaveBeenCalled();
+      expect(borderColor(screen.getByPlaceholderText('Type a message...').parent!)).toBe(
+        lightTheme.colors.border.DEFAULT
+      );
+    });
+  });
+});
+
+describe('AiInputBubble focus cue', () => {
+  const borderColor = (element: { props: { style?: unknown } }) =>
+    StyleSheet.flatten(element.props.style as StyleProp<ViewStyle>)?.borderColor;
+
+  async function renderBubble() {
+    const { transport } = createControlledTransport();
+    await render(
+      <Providers transport={transport}>
+        <AiInputBubble
+          visible
+          anchor={{ x: 300, y: 600 }}
+          onSend={jest.fn()}
+          onExpand={jest.fn()}
+          onClose={jest.fn()}
+        />
+      </Providers>
+    );
+    return screen.getByPlaceholderText('Ask anything...');
+  }
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('on web: the bubble border takes the primary colour while the field is focused', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    const input = await renderBubble();
+    expect(borderColor(input.parent!)).toBe(lightTheme.colors.border.DEFAULT);
+    await act(async () => {
+      fireEvent(input, 'focus', { nativeEvent: {} });
+    });
+    expect(borderColor(screen.getByPlaceholderText('Ask anything...').parent!)).toBe(
+      lightTheme.colors.primary.DEFAULT
+    );
+    await act(async () => {
+      fireEvent(screen.getByPlaceholderText('Ask anything...'), 'blur', { nativeEvent: {} });
+    });
+    expect(borderColor(screen.getByPlaceholderText('Ask anything...').parent!)).toBe(
+      lightTheme.colors.border.DEFAULT
+    );
+  });
+
+  it('on native: adds no focus handlers', async () => {
+    const input = await renderBubble();
+    expect(input.props.onFocus).toBeUndefined();
+    expect(input.props.onBlur).toBeUndefined();
   });
 });

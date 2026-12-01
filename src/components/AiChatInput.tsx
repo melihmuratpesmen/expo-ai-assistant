@@ -13,7 +13,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAiTheme } from '../theme/AiThemeContext';
 import { useAiStrings } from '../i18n/AiStringsContext';
 import { spacing, radius, fontSize } from '../theme/tokens';
-import { isWebSubmitKey, webTextInputStyle } from './webTextInput';
+import { isWebSubmitKey, useWebInputFocus, webTextInputStyle } from './webTextInput';
 
 export interface AiChatInputProps {
   onSend: (text: string) => void;
@@ -65,6 +65,8 @@ export const AiChatInput: React.FC<AiChatInputProps> = ({
   const value = isControlled ? controlledValue : ownValue;
   const Input = TextInputComponent ?? TextInput;
   const placeholder = placeholderProp ?? strings.inputPlaceholder;
+  // Web: the border takes the primary colour while focused, in place of the browser outline.
+  const webFocus = useWebInputFocus(textInputProps?.onFocus, textInputProps?.onBlur);
 
   const setValue = (text: string) => {
     if (!isControlled) setOwnValue(text);
@@ -95,7 +97,9 @@ export const AiChatInput: React.FC<AiChatInputProps> = ({
         styles.container,
         {
           backgroundColor: theme.colors.surface.input,
-          borderColor: theme.colors.border.DEFAULT,
+          borderColor: webFocus.focused
+            ? theme.colors.primary.DEFAULT
+            : theme.colors.border.DEFAULT,
         },
       ]}
     >
@@ -116,6 +120,8 @@ export const AiChatInput: React.FC<AiChatInputProps> = ({
         autoFocus={autoFocus}
         onSubmitEditing={handleSend}
         onKeyPress={Platform.OS === 'web' ? handleWebKeyPress : textInputProps?.onKeyPress}
+        onFocus={webFocus.onFocus}
+        onBlur={webFocus.onBlur}
         editable={!disabled}
         maxLength={maxLength}
       />
