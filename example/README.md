@@ -12,12 +12,12 @@ The example has its own version (`example/package.json`, `app.json`). Demo-only 
 
 ## Try without cloning
 
-Scan with **Expo Go (SDK 54)**:
+Scan with **Expo Go (SDK 58)**:
 
 <p align="center">
   <a href="https://expo.dev/@melihpesmen/expo-ai-assistant-example">
     <img
-      src="https://qr.expo.dev/eas-update?projectId=645b533c-f76d-4c2d-a725-a7420b210ce7&runtimeVersion=exposdk%3A54.0.0&channel=preview"
+      src="https://qr.expo.dev/eas-update?projectId=645b533c-f76d-4c2d-a725-a7420b210ce7&runtimeVersion=exposdk%3A58.0.0&channel=preview"
       alt="Scan to open expo-ai-assistant demo in Expo Go"
       width="220"
       height="220"
@@ -26,14 +26,14 @@ Scan with **Expo Go (SDK 54)**:
 </p>
 
 - Project: [expo.dev/@melihpesmen/expo-ai-assistant-example](https://expo.dev/@melihpesmen/expo-ai-assistant-example)
-- Latest update (force open): [0.1.2 demo on EAS](https://expo.dev/accounts/melihpesmen/projects/expo-ai-assistant-example/updates/cb531451-0bfc-4828-b26b-e3c9948164f9) → **Preview**
+- Published updates: [expo.dev → expo-ai-assistant-example → Updates](https://expo.dev/accounts/melihpesmen/projects/expo-ai-assistant-example/updates) (open the latest one on the **preview** channel to force it)
 - Manual URL (Expo Go → Enter URL):
 
 ```text
-exp://u.expo.dev/645b533c-f76d-4c2d-a725-a7420b210ce7?runtime-version=exposdk%3A54.0.0&channel-name=preview
+exp://u.expo.dev/645b533c-f76d-4c2d-a725-a7420b210ce7?runtime-version=exposdk%3A58.0.0&channel-name=preview
 ```
 
-If the app looks stale after a publish: force-quit Expo Go, reopen via the **Preview** link above (or shake device → Reload). Expo Go caches projects; git push alone does not refresh the phone.
+If the app looks stale after a publish: force-quit Expo Go, reopen the latest update from the updates page above (or shake device → Reload). Expo Go caches projects; git push alone does not refresh the phone.
 
 ## Run locally
 
@@ -50,6 +50,28 @@ npm run example:go
 ```
 
 Then open with **Expo Go (SDK 58)** on the same Wi‑Fi (QR is in the terminal, not `localhost`).
+
+## Web demo
+
+The [live demo](https://melihmuratpesmen.github.io/expo-ai-assistant/demo/) is this app exported for the web. Web is experimental — see the [web guide](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/web/).
+
+```bash
+cd example
+npm run web          # dev server in the browser
+npm run export:web   # static export to dist/
+```
+
+`export:web` clears `EXPO_PUBLIC_OPENAI_API_KEY`, so the export always uses the mock transport. The docs site builds it under `/expo-ai-assistant/demo` (`EXPO_BASE_URL`, read by `app.config.js`).
+
+URL parameters (web only):
+
+| Param | Values | Effect |
+|-------|--------|--------|
+| `surface` | `full` (default), `floating`, `sheet`, `modal`, `history` | Opens that tab |
+| `theme` | `light`, `dark` | Colour scheme |
+| `embed` | `1` | Hides the demo header (the docs site shows the app in a phone frame) |
+
+Example: `…/demo/?surface=sheet&theme=dark`
 
 ## Live OpenAI-compatible backend
 
@@ -77,7 +99,7 @@ EXPO_PUBLIC_OPENAI_BASE_URL=https://api.openai.com/v1
 npm run example:publish
 ```
 
-Publishes an EAS Update on channel `preview` (runtime `exposdk:54.0.0`). The README QR always points at the latest update on that channel.
+Publishes an EAS Update on channel `preview` (runtime `exposdk:58.0.0`, Expo Go SDK 58). The README QR always points at the latest update on that channel.
 
 ## Dev notes
 

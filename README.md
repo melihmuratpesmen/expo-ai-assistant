@@ -1,55 +1,87 @@
-# expo-ai-assistant
-
-Surface-first AI chat kit for **Expo** and **React Native**.
-
-Bring your own backend. Ship full-page, floating, modal, or bottom-sheet chat UIs without locking into a single vendor.
-
-[![npm](https://img.shields.io/npm/v/expo-ai-assistant.svg)](https://www.npmjs.com/package/expo-ai-assistant)
-[![license](https://img.shields.io/npm/l/expo-ai-assistant.svg)](./LICENSE)
-[![Expo Go](https://img.shields.io/badge/Expo%20Go-SDK%2054-000020?logo=expo)](#try-in-expo-go)
-[![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6?logo=typescript&logoColor=white)](./src/index.ts)
-
-`0.x` — public API may evolve; see the [changelog](./CHANGELOG.md) (0.1 → 0.2 notes included).
-
----
-
-## Try in Expo Go
-
-Scan with **Expo Go (SDK 54)** — offline mock transport, no API key needed.
-
 <p align="center">
-  <a href="https://expo.dev/@melihpesmen/expo-ai-assistant-example">
-    <img
-      src="https://qr.expo.dev/eas-update?projectId=645b533c-f76d-4c2d-a725-a7420b210ce7&runtimeVersion=exposdk%3A54.0.0&channel=preview"
-      alt="Scan to open expo-ai-assistant demo in Expo Go"
-      width="220"
-      height="220"
-    />
+  <a href="https://melihmuratpesmen.github.io/expo-ai-assistant/">
+    <img src="https://raw.githubusercontent.com/melihmuratpesmen/expo-ai-assistant/main/docs/brand/logo.svg" alt="" width="72" height="72" />
   </a>
 </p>
 
+<h1 align="center">expo-ai-assistant</h1>
+
 <p align="center">
-  <a href="https://expo.dev/@melihpesmen/expo-ai-assistant-example"><b>Open on expo.dev</b></a>
-  ·
-  <code>exp://u.expo.dev/645b533c-f76d-4c2d-a725-a7420b210ce7?runtime-version=exposdk%3A54.0.0&amp;channel-name=preview</code>
+  <b>An AI assistant for your app, on your own backend.</b><br />
+  A chat UI kit for <b>Expo</b> and <b>React Native</b>: streaming replies, tool calls<br />
+  and four ready-made surfaces — full page, floating button, bottom sheet and modal.
 </p>
 
-Demo tabs: full page · floating · bottom sheet · modal · history. Local playground: [example/README.md](./example/README.md).
+<p align="center">
+  <a href="https://www.npmjs.com/package/expo-ai-assistant"><img src="https://img.shields.io/npm/v/expo-ai-assistant.svg?color=0166FE&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/expo-ai-assistant"><img src="https://img.shields.io/npm/dm/expo-ai-assistant.svg?color=0166FE" alt="downloads" /></a>
+  <a href="https://github.com/melihmuratpesmen/expo-ai-assistant/actions/workflows/ci.yml"><img src="https://github.com/melihmuratpesmen/expo-ai-assistant/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/platforms-iOS%20%7C%20Android-0B1220" alt="iOS, Android" />
+  <a href="#try-it"><img src="https://img.shields.io/badge/Expo%20Go-ready-000020?logo=expo" alt="Expo Go ready" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/npm/l/expo-ai-assistant.svg?color=0B1220" alt="MIT license" /></a>
+</p>
+
+<p align="center">
+  <a href="https://melihmuratpesmen.github.io/expo-ai-assistant/demo/"><b>Live demo</b></a> ·
+  <a href="https://melihmuratpesmen.github.io/expo-ai-assistant/getting-started/introduction/"><b>Documentation</b></a> ·
+  <a href="https://melihmuratpesmen.github.io/expo-ai-assistant/reference/exports/"><b>API</b></a> ·
+  <a href="https://melihmuratpesmen.github.io/expo-ai-assistant/comparison/"><b>Comparison</b></a> ·
+  <a href="./example/README.md"><b>Example app</b></a>
+</p>
+
+<p align="center">
+  <a href="https://melihmuratpesmen.github.io/expo-ai-assistant/demo/">
+    <img src="https://raw.githubusercontent.com/melihmuratpesmen/expo-ai-assistant/main/docs/media/hero.png" alt="expo-ai-assistant on three phones: a full-page chat with a tool card and a student table in light mode, and the modal and bottom-sheet surfaces in dark mode" width="100%" />
+  </a>
+</p>
 
 ---
 
-## Highlights
+## Why
 
-- **Independent surfaces** — import only what you use; only `./bottom-sheet` pulls `@gorhom/bottom-sheet`
-- **Pluggable transport** — OpenAI-compatible Chat Completions out of the box, or any backend via `AiTransport`
-- **Smooth streaming** — tokens are applied once per frame, bubbles are memoized, and surfaces subscribe only to the state they render
-- **Stick-to-bottom list** — follows the reply while you are at the bottom, stops when you scroll up to read, "jump to latest" button
-- **Editable UI** — theme tokens, i18n strings, render slots, custom tool-card renderers, lifecycle callbacks
-- **Tool calls & rich content** — on-device OpenAI tool calling, tool cards, tables, key/value data, content blocks
-- **Backends** — OpenAI-compatible, Vercel AI SDK routes, any SSE API, or your own transport; optional on-device history
-- **Chat UX** — stop, regenerate / retry, edit & resend, 👍 / 👎 feedback, follow-up suggestion chips, shared conversations across surfaces
+An in-app assistant needs more than a text field and a list: a reply that streams without
+re-rendering the whole conversation, a stop button that really aborts the request, a composer that
+stays above the keyboard on iOS and Android, tool output that is more than raw JSON, and a way in
+from wherever the user is. **expo-ai-assistant** ships those as finished surfaces over one shared
+core, and leaves the model and the backend to you.
 
----
+```tsx
+<AiAssistantProvider config={{ transport }}>
+  <AiChatScreen />
+</AiAssistantProvider>
+```
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="https://raw.githubusercontent.com/melihmuratpesmen/expo-ai-assistant/main/docs/media/demo-full-page.gif" alt="Full-page chat in the example app: a streamed reply with a tool card and a table" width="100%" /><br />
+      <sub><b>Full page</b><br />streaming · tool cards · follow-up chips</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="https://raw.githubusercontent.com/melihmuratpesmen/expo-ai-assistant/main/docs/media/demo-floating.gif" alt="Floating assistant button in the example app: a quick question handed over to a larger chat" width="100%" /><br />
+      <sub><b>Floating button</b><br />quick input · hand-off to a sheet</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="https://raw.githubusercontent.com/melihmuratpesmen/expo-ai-assistant/main/docs/media/demo-sheet.gif" alt="Bottom-sheet chat in the example app opened over a screen" width="100%" /><br />
+      <sub><b>Bottom sheet</b><br />quick ask over any screen</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><sub>Recorded from the example app in Expo Go. Replies come from the offline mock transport (<code>createMockTransport()</code>), not a model.</sub></p>
+
+## Features
+
+|                 |                                                                                                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Surfaces**    | Full page with a history screen · floating button with a compact panel · bottom sheet · modal (card or fullscreen) · each a separate entry point                                      |
+| **Backends**    | OpenAI-compatible Chat Completions · any Server-Sent Events API · Vercel AI SDK routes · your own `AiTransport` · mock transport for demos and tests · optional on-device history     |
+| **Streaming**   | Tokens applied once per frame · memoized bubbles · selective subscriptions · stick-to-bottom list with "jump to latest" · stop and regenerate · "Thinking" panel for reasoning deltas |
+| **Tool calls**  | OpenAI tool calling that runs on the device · tool cards · arrays as a paginated table, objects as key/value · your own card bodies by tool name or `type`                            |
+| **Chat UX**     | Retry · edit & resend · 👍 / 👎 feedback · follow-up chips · app context sent with each request · composer accessories · one conversation shared across surfaces by `chatId`          |
+| **Composer**    | Stays above the keyboard on iOS and Android (with a fallback for Expo Go on Android) · stays editable while a reply streams; the send button turns into stop until the reply ends     |
+| **Design**      | Light / dark theme tokens · custom fonts · every visible and accessibility label in `strings` · render slots · lifecycle callbacks · headless hooks and primitives                    |
+| **Engineering** | TypeScript · no native code of its own (runs in Expo Go) · `@gorhom/bottom-sheet` only in the bottom-sheet entry, checked in CI · Jest + Testing Library suite                        |
 
 ## Installation
 
@@ -57,465 +89,210 @@ Demo tabs: full page · floating · bottom sheet · modal · history. Local play
 npx expo install expo-ai-assistant react-native-gesture-handler react-native-reanimated react-native-safe-area-context react-native-keyboard-controller @expo/vector-icons
 ```
 
-Optional:
+Then add the optional peers you need:
 
 ```bash
 npx expo install @gorhom/bottom-sheet                     # bottom-sheet surface
-npx expo install react-native-markdown-display punycode   # markdown rendering
+npx expo install react-native-markdown-display punycode   # markdown in replies
 npx expo install expo-clipboard                            # copy action
 ```
 
+Wrap your app once in `GestureHandlerRootView` and `KeyboardProvider` (and `SafeAreaProvider`), and
+put chat trees inside `AiAssistantProvider`. Bare React Native apps also add the Reanimated /
+worklets Babel plugin and Expo modules (for `@expo/vector-icons`).
+→ [Installation guide](https://melihmuratpesmen.github.io/expo-ai-assistant/getting-started/installation/)
+
+| Peer                                                      | Range                  | Required?                                             |
+| --------------------------------------------------------- | ---------------------- | ----------------------------------------------------- |
+| `react`, `react-native`                                   | `>=18.0.0`, `>=0.73.0` | Yes, every entry                                      |
+| `react-native-gesture-handler`, `react-native-reanimated` | `>=2.14.0`, `>=3.6.0`  | Yes, every entry                                      |
+| `react-native-safe-area-context`                          | `>=4.0.0`              | Yes, every entry                                      |
+| `react-native-keyboard-controller`                        | `>=1.14.0`             | Yes, every entry (keyboard-aware composer)            |
+| `@expo/vector-icons`                                      | `>=14.0.0`             | Yes, every entry (default icons)                      |
+| `@gorhom/bottom-sheet`                                    | `>=5.0.0`              | Only for `expo-ai-assistant/bottom-sheet`             |
+| `react-native-markdown-display` (+ `punycode`)            | `>=7.0.0`              | Optional: markdown in replies (plain text without it) |
+| `expo-clipboard`                                          | `>=7.0.0`              | Optional: the copy action uses it if installed        |
+
 > [!NOTE]
-> `react-native-markdown-display` depends on `markdown-it@10`, which imports `punycode` without declaring it. Older Expo SDKs happened to install it; on Expo SDK 58 the bundle fails with "Unable to resolve module punycode" unless you add it yourself.
+> `react-native-markdown-display` depends on `markdown-it@10`, which imports `punycode` without
+> declaring it. On Expo SDK 58 the bundle fails with "Unable to resolve module punycode" unless you
+> install it yourself.
 
-Tested with Expo SDK 54 (React Native 0.81, iOS) and Expo SDK 58 (React Native 0.88, gesture-handler 3, iOS and Android).
-
-**App setup**
-
-1. Wrap the app in `GestureHandlerRootView`
-2. Wrap the app in `KeyboardProvider` from `react-native-keyboard-controller`
-3. Enable the Reanimated Babel plugin
-4. Wrap chat trees in `AiAssistantProvider`
-
-| Peer                                                   | Required                                  |
-| ------------------------------------------------------ | ----------------------------------------- |
-| `react`, `react-native`                                | Yes                                       |
-| `react-native-gesture-handler`                         | Yes                                       |
-| `react-native-reanimated`                              | Yes                                       |
-| `react-native-keyboard-controller`                     | Yes — keyboard-aware composer             |
-| `react-native-safe-area-context`, `@expo/vector-icons` | Yes                                       |
-| `@gorhom/bottom-sheet`                                 | Only for `expo-ai-assistant/bottom-sheet` |
-| `react-native-markdown-display` (+ `punycode`)         | Optional — markdown in replies            |
-| `expo-clipboard`                                       | Optional — nicer copy action              |
-
----
+Tested with Expo SDK 54 (React Native 0.81, iOS) and Expo SDK 58 (React Native 0.88,
+gesture-handler 3, iOS and Android).
 
 ## Quick start
 
+Start offline with the mock transport. It streams canned replies on the device, so you can see the
+UI without a backend or an API key:
+
 ```tsx
-import { AiAssistantProvider } from 'expo-ai-assistant';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AiAssistantProvider, createMockTransport } from 'expo-ai-assistant';
 import { AiChatScreen } from 'expo-ai-assistant/full-page';
+
+// Create the transport once, outside the component.
+const transport = createMockTransport();
 
 export default function App() {
   return (
-    <AiAssistantProvider
-      config={{
-        openai: {
-          // Your proxy — see "Keep your API key off the device" below.
-          baseUrl: 'https://your-app.expo.app/api',
-          chatPath: '/chat',
-          model: 'gpt-4o-mini',
-        },
-      }}
-    >
-      <AiChatScreen />
-    </AiAssistantProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <AiAssistantProvider config={{ transport }}>
+            <AiChatScreen title="Assistant" />
+          </AiAssistantProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
   );
 }
 ```
 
-Offline / demo: `config={{ transport: createMockTransport() }}`.
+Ask it for "a table" or a "summary" to see tool cards.
+→ [Quick start](https://melihmuratpesmen.github.io/expo-ai-assistant/getting-started/quick-start/)
 
 ### Keep your API key off the device
 
 > [!WARNING]
-> Anything shipped in the app bundle can be extracted — including `EXPO_PUBLIC_*` environment variables, even when read inside an `apiKey: () => …` function. Use a provider key in the app only for local prototypes.
+> Anything shipped in the app bundle can be extracted — including `EXPO_PUBLIC_*` environment
+> variables, even when read inside an `apiKey: () => …` function. Use a provider key in the app
+> only for local prototypes.
 
-Put the key behind a server route and point the transport at it. With [Expo Router API routes](https://docs.expo.dev/router/web/api-routes/) (enable server output, e.g. `"web": { "output": "server" }`, and deploy with EAS Hosting or another host):
-
-```ts
-// app/api/chat+api.ts — runs on the server; OPENAI_API_KEY never reaches the app
-export async function POST(request: Request) {
-  const { messages } = await request.json();
-
-  // Authenticate your user here (session cookie, bearer token, …) before spending tokens.
-
-  const upstream = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    // Pin the model and limits server-side instead of trusting the client.
-    body: JSON.stringify({ model: 'gpt-4o-mini', messages, stream: true, max_tokens: 1024 }),
-  });
-
-  // Pass the SSE stream straight through.
-  return new Response(upstream.body, {
-    status: upstream.status,
-    headers: { 'Content-Type': upstream.headers.get('Content-Type') ?? 'text/event-stream' },
-  });
-}
-```
+Put the key behind a server route that authenticates your users, and point the transport at it:
 
 ```tsx
-createOpenAICompatibleTransport({
-  baseUrl: 'https://your-app.expo.app/api',
+import { createOpenAICompatibleTransport } from 'expo-ai-assistant';
+
+const transport = createOpenAICompatibleTransport({
+  baseUrl: 'https://your-app.expo.app/api', // your server, not the provider
   chatPath: '/chat',
   model: 'gpt-4o-mini',
-  // No apiKey: the server adds it. Send your own auth instead:
+  // No apiKey: the server adds it. Send your own auth instead.
   getHeaders: async () => ({ Authorization: `Bearer ${await getSessionToken()}` }),
 });
 ```
 
-### Custom transport
+- [Keeping API keys off the device](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/api-keys/) — why, and what the server route must do
+- [Expo Router API route proxy](https://melihmuratpesmen.github.io/expo-ai-assistant/recipes/expo-router-proxy/) — a complete `app/api/chat+api.ts` that streams the provider's response through
 
-Any backend works — implement `streamChat` and call the handlers as data arrives:
-
-```tsx
-import type { AiTransport } from 'expo-ai-assistant';
-
-const transport: AiTransport = {
-  async streamChat({ messages, userMessage, conversationId, context, signal, handlers }) {
-    // stream from your API…
-    handlers.onTextDelta?.(delta, fullTextSoFar);
-    handlers.onReasoningDelta?.(delta, reasoningSoFar);
-    handlers.onToolStart?.({ id, name, label });
-    handlers.onToolComplete?.({ id, name, frontendData }); // or onToolError({ id, name, error })
-    handlers.onSuggestions?.([{ id: 'more', label: 'Tell me more', prompt: 'Tell me more' }]);
-    return { text: fullText, conversationId: 'server-session-id', usage };
-  },
-  // Optional: persisted history for AiConversationHistoryScreen
-  listSessions,
-  getHistory,
-  deleteSession,
-};
-```
-
-Contract notes: throw on fatal errors (the hook reports them once), reject with an `AbortError` when `signal` aborts, and treat `messages` as prior context (failed or empty assistant turns are already filtered out).
-
-### SSE APIs and Vercel AI SDK routes
-
-For a backend that streams Server-Sent Events, map its events instead of writing networking code:
-
-```tsx
-import { createSseTransport } from 'expo-ai-assistant';
-
-const transport = createSseTransport({
-  url: 'https://api.example.com/chat',
-  getHeaders: async () => ({ Authorization: `Bearer ${await getToken()}` }),
-  // Default body: { messages: [{ role, content }], message, conversationId, context }
-  onEvent: ({ event, data }, ctx) => {
-    if (data === '[DONE]') return;
-    const json = JSON.parse(data);
-    if (event === 'session') ctx.setConversationId(json.id);
-    if (event === 'token') ctx.text(json.text);
-    if (event === 'tool') ctx.toolStart({ id: json.id, name: json.name });
-    if (event === 'tool_result') ctx.toolComplete({ id: json.id, frontendData: json.data });
-    if (event === 'error') ctx.fail(json.message);
-  },
-});
-```
-
-A route built with the Vercel AI SDK (`streamText(…).toUIMessageStreamResponse()`) works as-is:
-
-```tsx
-import { createAiSdkTransport } from 'expo-ai-assistant';
-
-const transport = createAiSdkTransport({ api: 'https://your-app.com/api/chat' });
-```
-
-Text, reasoning and tool parts render in the chat; a `data-suggestions` part (`data: [{ id, label, prompt }]`) shows follow-up chips.
-
-### Conversation history on the device
-
-Wrap any transport to save completed conversations locally — the history screen then works without a backend:
-
-```tsx
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { withLocalHistory, createOpenAICompatibleTransport } from 'expo-ai-assistant';
-
-const transport = withLocalHistory(createOpenAICompatibleTransport({ … }), {
-  storage: AsyncStorage, // any { getItem, setItem, removeItem }; createMemoryStorage() for tests
-  maxConversations: 50,
-});
-```
-
----
+Not on the Chat Completions format? `createSseTransport` maps the events of any SSE endpoint,
+`createAiSdkTransport` connects to a Vercel AI SDK route, and a custom `AiTransport` is a single
+`streamChat` function. Its `messages` are the prior turns; assistant turns that produced nothing
+(failed or stopped before any output) are left out.
+→ [Transports](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/transports/)
 
 ## Surfaces
 
-| Entry        | Import                           | Main API                                      |
-| ------------ | -------------------------------- | --------------------------------------------- |
-| Core         | `expo-ai-assistant`              | provider, hooks, primitives, transports       |
-| Full page    | `expo-ai-assistant/full-page`    | `AiChatScreen`, `AiConversationHistoryScreen` |
-| Floating     | `expo-ai-assistant/floating`     | `AiFloatingOverlay`                           |
-| Modal        | `expo-ai-assistant/modal`        | `AiChatModalProvider`, `useAiChatModal`       |
-| Bottom sheet | `expo-ai-assistant/bottom-sheet` | `AiQuickAskProvider`, `useAiQuickAsk`         |
-
-See [docs/SURFACES.md](./docs/SURFACES.md).
-
-### Modal
-
-```tsx
-import { AiChatModalProvider, useAiChatModal } from 'expo-ai-assistant/modal';
-
-function AskButton() {
-  // Controls only — this button does not re-render while replies stream.
-  const { open } = useAiChatModal();
-  return <Button title="Ask" onPress={() => open({ initialMessage: 'Hello' })} />;
-}
-
-<AiChatModalProvider presentation="card" /* or "fullscreen" */ suggestions={mySuggestions}>
-  <AskButton />
-</AiChatModalProvider>;
-```
-
-Need live chat state next to the controls? `useAiChatModalSession()` returns `{ isActive, open, close, chat }`.
-
-### Bottom sheet
-
-```tsx
-import { AiQuickAskProvider, useAiQuickAsk } from 'expo-ai-assistant/bottom-sheet';
-
-<AiQuickAskProvider onOpenFullPage={id => navigate('Chat', { id })}>
-  <Screen />
-</AiQuickAskProvider>;
-
-const { open } = useAiQuickAsk();
-open({ initialMessage: 'Summarize this page' });
-```
-
-The sheet expands to its top snap point when a message is sent (gorhom locks list scrolling below it); pass `expandOnSend={false}` to opt out.
-
-### Floating → sheet / modal
-
-```tsx
-import { AiFloatingOverlay } from 'expo-ai-assistant/floating';
-import { useAiQuickAsk } from 'expo-ai-assistant/bottom-sheet';
-
-function Bridge() {
-  const { open } = useAiQuickAsk();
-  return <AiFloatingOverlay onExpand={draft => open({ initialMessage: draft })} />;
-}
-```
-
-Without `onExpand`, the overlay opens its built-in compact chat panel.
-
----
-
-## Headless
-
-Build your own screen from the hook and primitives:
-
-```tsx
-import { useAiChat, AiMessageList, AiChatInput } from 'expo-ai-assistant';
-
-function MyChat() {
-  const chat = useAiChat();
-  return (
-    <View style={{ flex: 1 }}>
-      <AiMessageList
-        messages={chat.messages}
-        isStreaming={chat.isStreaming}
-        onRegenerate={chat.regenerateLastResponse}
-      />
-      <AiChatInput
-        onSend={text => void chat.sendMessage(text)}
-        isStreaming={chat.isStreaming}
-        onStop={chat.cancelStreaming}
-      />
-    </View>
-  );
-}
-```
-
-`AiMessageList` handles memoized bubbles, stick-to-bottom auto-scroll and the "jump to latest" button. `AiConversationView` adds loading and empty states; `AiChatFooter` is the composer with error line, disclaimer and keyboard lift.
-
-### Sharing a conversation between surfaces
-
-Give surfaces the same `chatId` and they show one conversation. "Open full page" from the modal then continues the same stream instead of reloading history, and closing the modal does not stop a reply:
-
-```tsx
-<AiChatModalProvider chatId="main" onOpenFullPage={() => navigate('Chat')}>…</AiChatModalProvider>
-
-// Chat screen
-<AiChatScreen chatId="main" />
-```
-
-`open()` continues a shared conversation; pass `open({ reset: true })` to start over. Hooks accept it too: `useAiChat({ chatId: 'main' })`.
-
-### Selective subscriptions
-
-Chat state lives in an `AiChatController` (an external store). Create one, pass it around, and subscribe only to what each component renders:
-
-```tsx
-const controller = useAiChatController(); // no re-renders by itself
-
-function StopButton() {
-  const isStreaming = useAiChatSelector(controller, s => s.isStreaming);
-  return isStreaming ? <Button title="Stop" onPress={controller.cancelStreaming} /> : null;
-}
-
-function Messages() {
-  const { messages } = useAiChatState(controller);
-  return <AiMessageList messages={messages} />;
-}
-```
-
----
-
-## Tool calls & custom renderers
-
-### OpenAI tool calling
-
-Tools run on the device; their results go back to the model until it answers, and each call shows as a tool card:
-
-```tsx
-createOpenAICompatibleTransport({
-  baseUrl,
-  model: 'gpt-4o-mini',
-  tools: [
-    {
-      name: 'getOrders',
-      label: 'Recent orders',
-      description: 'List the signed-in user’s recent orders',
-      parameters: { type: 'object', properties: { limit: { type: 'number' } } },
-      execute: async ({ limit = 5 }, { signal }) => api.orders({ limit, signal }),
-      // What the card shows (defaults to the result): arrays of objects become a table.
-      toFrontendData: orders => orders.map(o => ({ id: o.id, total: o.total, status: o.status })),
-    },
-  ],
-});
-```
-
-Throwing from `execute` marks the card as failed and tells the model. `maxToolRoundtrips` (default 5), `toolChoice`, `extraBody` (`max_tokens`, …), `includeUsage` and `timeoutMs` are available too; `reasoning_content` / `reasoning` deltas (DeepSeek, OpenRouter, …) show in the "Thinking" panel.
-
-### Custom card bodies
-
-Tool events from any transport render as tool cards. Arrays of objects become a paginated table, objects a key/value list. Register your own card bodies by **tool name** or by the **`type` field** of the tool's `frontendData`:
-
-```tsx
-import type { AiToolRenderer } from 'expo-ai-assistant';
-
-const WeatherCard: AiToolRenderer = ({ data }) => <Weather {...(data as WeatherData)} />;
-
-<AiAssistantProvider config={config} slots={{ toolRenderers: { getWeather: WeatherCard } }}>
-```
-
-`slots.renderFunctionCall` replaces the whole card.
-
----
-
-## Message interactions
-
-| Feature           | How                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| Stop / regenerate | Built in; a failed reply shows **Retry**                                                         |
-| Edit & resend     | **Edit** on user messages prefills the composer; sending replaces that turn and everything after |
-| Feedback          | Provide `callbacks.onFeedback(message, 'up' \| 'down' \| null)` to show 👍 / 👎                  |
-| Follow-up chips   | Transports call `handlers.onSuggestions([...])`; chips appear under the latest reply             |
-| Keep typing       | The composer stays editable while a reply streams; sending waits for it                          |
-| Analytics         | `callbacks.onMessageComplete(message)` with final text, tool calls and `usage`                   |
-
-Controller methods for custom UIs: `startEdit(id)`, `submitEdit(text)`, `cancelEdit()`, `setFeedback(id, rating)`.
-
-### App context
-
-Tell the assistant where the user is. `context` is sent with every request (`AiTransportStreamParams.context`); the OpenAI-compatible transport adds it as a system message (customize with `formatContext`):
-
-```tsx
-<AiAssistantProvider
-  config={config}
-  context={() => ({ screen: currentRoute.name, orderId: currentRoute.params?.orderId, locale })}
-/>
-```
-
-### Composer accessories
-
-```tsx
-<AiAssistantProvider
-  config={config}
-  slots={{
-    renderInputAccessory: ({ side }) => (side === 'left' ? <AttachButton /> : <MicButton />),
-  }}
-/>
-```
-
-`AiChatInput` also takes `value` / `onChangeText` (controlled), `defaultValue`, `maxLength`, `textInputProps`, `leftAccessory` and `rightAccessory`.
-
----
-
-## Customization
-
-| Lever       | API                                                                                                                                                                  |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Theme       | `theme`, `colorScheme` on the provider                                                                                                                               |
-| Copy / i18n | `strings` on the provider (`useAiStrings`)                                                                                                                           |
-| UI slots    | `slots.renderMessage`, `renderInput`, `renderInputAccessory`, `renderEmpty`, `renderFunctionCall`, `renderContentBlocks`, `toolRenderers` — honored by every surface |
-| Callbacks   | `callbacks.onMessageSent`, `onStreamStart`, `onStreamEnd`, `onMessageComplete`, `onError`, `onToolComplete`, `onConversationCreated`, `onFeedback`                   |
-| Context     | `context` on the provider (object or function)                                                                                                                       |
-| Backend     | `config.transport` or `config.openai`                                                                                                                                |
-
-### Theme tokens
-
-```tsx
-<AiAssistantProvider
-  colorScheme="dark"
-  theme={{
-    colors: {
-      primary: { DEFAULT: '#7C3AED' }, // user bubbles follow primary unless set explicitly
-      bubble: { assistant: '#1E1B4B' },
-      surface: { input: '#111827', code: '#0B0F1A' },
-    },
-    fontFamily: { regular: 'Inter', semibold: 'Inter-SemiBold', mono: 'JetBrainsMono' },
-  }}
-/>
-```
-
-Color groups: `bg`, `text`, `border` (`DEFAULT`, `subtle`), `surface` (`raised`, `card`, `input`, `code`, `subtle`, `stripe`, `backdrop`), `bubble` (`user`, `userText`, `assistant`, `assistantText`), `primary`, `error`, `success`, `warning`, `info`.
-
-### Strings
-
-Every visible label and accessibility label is in `strings`:
-
-```tsx
-<AiAssistantProvider
-  config={config}
-  strings={{
-    inputPlaceholder: 'Mesaj yazın…',
-    tableColumn: index => `Sütun ${index}`,
-    recordCount: count => `${count} kayıt`,
-  }}
-/>
-```
-
-### Performance tips
-
-- Pass stable `slots` / `callbacks` objects (define them outside the component or memoize them) so bubbles are not re-rendered by context changes.
-- Buttons that only open a surface should use `useAiChatModal()` / `useAiQuickAsk()` (controls only).
-- Inline `config={{ openai: {…} }}` is fine — the provider keeps the transport stable and reads the latest options per request.
-
----
-
-## Example
+| Surface      | Import                           | Main API                                      | Guide                                                                                     |
+| ------------ | -------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Full page    | `expo-ai-assistant/full-page`    | `AiChatScreen`, `AiConversationHistoryScreen` | [Full page](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/full-page/)       |
+| Floating     | `expo-ai-assistant/floating`     | `AiFloatingOverlay`                           | [Floating button](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/floating/)  |
+| Bottom sheet | `expo-ai-assistant/bottom-sheet` | `AiQuickAskProvider`, `useAiQuickAsk`         | [Bottom sheet](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/bottom-sheet/) |
+| Modal        | `expo-ai-assistant/modal`        | `AiChatModalProvider`, `useAiChatModal`       | [Modal](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/modal/)               |
+| Headless     | `expo-ai-assistant`              | `useAiChat`, `AiChatController`, primitives   | [Headless](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/headless/)         |
+
+Surfaces don't import each other; the floating button can hand its draft to the sheet or the modal
+([composing surfaces](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/composing-surfaces/)),
+and surfaces with the same `chatId` show one conversation
+([shared conversations](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/shared-conversations/)).
+Overview: [docs/SURFACES.md](./docs/SURFACES.md).
+
+## How it compares
+
+|                                      | expo-ai-assistant                    | Gifted Chat | AI SDK `useChat`         | Build it yourself |
+| ------------------------------------ | ------------------------------------ | ----------- | ------------------------ | ----------------- |
+| Ready-made chat UI                   | Yes                                  | Yes         | DIY (headless)           | DIY               |
+| Streaming assistant replies          | Yes                                  | DIY         | Yes (state only)         | DIY               |
+| Stop / regenerate / edit & resend    | Yes                                  | DIY         | State helpers; UI is DIY | DIY               |
+| Tool call display                    | Tool cards, tables, custom renderers | DIY         | In state; UI is DIY      | DIY               |
+| Floating button, bottom sheet, modal | Yes                                  | DIY         | DIY                      | DIY               |
+| Chat between many participants       | — (one user, one assistant)          | Yes         | Your UI                  | DIY               |
+
+Gifted Chat suits chat between people; `useChat` suits apps that want to draw every pixel or share
+logic with a React web app — and its server side works with this kit through
+`createAiSdkTransport`. The [full comparison](https://melihmuratpesmen.github.io/expo-ai-assistant/comparison/)
+also covers hosted chat SDKs and when to choose which.
+
+## Documentation
+
+**[melihmuratpesmen.github.io/expo-ai-assistant](https://melihmuratpesmen.github.io/expo-ai-assistant/)**
+
+- **Start here** — [introduction](https://melihmuratpesmen.github.io/expo-ai-assistant/getting-started/introduction/),
+  [installation](https://melihmuratpesmen.github.io/expo-ai-assistant/getting-started/installation/),
+  [quick start](https://melihmuratpesmen.github.io/expo-ai-assistant/getting-started/quick-start/)
+- **Guides** — [transports](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/transports/),
+  [streaming](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/streaming/),
+  [tool calls](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/tool-calls/),
+  [message interactions](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/message-interactions/),
+  [app context](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/app-context/),
+  [conversation history](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/conversation-history/),
+  [theming](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/theming/),
+  [strings and i18n](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/strings/),
+  [keyboard](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/keyboard/),
+  [accessibility](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/accessibility/),
+  [web (experimental)](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/web/)
+- **Recipes** — [Expo Router proxy](https://melihmuratpesmen.github.io/expo-ai-assistant/recipes/expo-router-proxy/),
+  [OpenAI-compatible providers](https://melihmuratpesmen.github.io/expo-ai-assistant/recipes/openai-compatible-providers/),
+  [Vercel AI SDK route](https://melihmuratpesmen.github.io/expo-ai-assistant/recipes/vercel-ai-sdk/),
+  [custom tool card](https://melihmuratpesmen.github.io/expo-ai-assistant/recipes/custom-tool-card/),
+  [persist history](https://melihmuratpesmen.github.io/expo-ai-assistant/recipes/persist-history/)
+- **Reference** — [provider](https://melihmuratpesmen.github.io/expo-ai-assistant/reference/provider/),
+  [components](https://melihmuratpesmen.github.io/expo-ai-assistant/reference/components/),
+  [hooks and controller](https://melihmuratpesmen.github.io/expo-ai-assistant/reference/hooks-and-controller/),
+  [transports](https://melihmuratpesmen.github.io/expo-ai-assistant/reference/transports/),
+  [theme tokens](https://melihmuratpesmen.github.io/expo-ai-assistant/reference/theme/),
+  [strings](https://melihmuratpesmen.github.io/expo-ai-assistant/reference/strings/),
+  [message types](https://melihmuratpesmen.github.io/expo-ai-assistant/reference/types/),
+  [entry points](https://melihmuratpesmen.github.io/expo-ai-assistant/reference/exports/)
+
+## Try it
+
+**In the browser:** the [live demo](https://melihmuratpesmen.github.io/expo-ai-assistant/demo/) is
+the example app exported for the web, with the mock transport. Web is experimental — see the
+[web guide](https://melihmuratpesmen.github.io/expo-ai-assistant/guides/web/) for what is not
+verified yet.
+
+**On your phone:** scan with **Expo Go (SDK 58)** — no API key needed.
+
+<p align="center">
+  <a href="https://expo.dev/@melihpesmen/expo-ai-assistant-example">
+    <img src="https://qr.expo.dev/eas-update?projectId=645b533c-f76d-4c2d-a725-a7420b210ce7&runtimeVersion=exposdk%3A58.0.0&channel=preview" alt="QR code that opens the expo-ai-assistant example in Expo Go" width="200" height="200" />
+  </a>
+</p>
+
+<p align="center">
+  <code>exp://u.expo.dev/645b533c-f76d-4c2d-a725-a7420b210ce7?runtime-version=exposdk%3A58.0.0&amp;channel-name=preview</code>
+</p>
+
+**Locally:**
 
 ```bash
-npm install
-npm --prefix example install
+git clone https://github.com/melihmuratpesmen/expo-ai-assistant.git
+cd expo-ai-assistant
+npm install && npm --prefix example install
 npm run example:go
 ```
 
-The example uses `createMockTransport()` with tool / table demos. Set `EXPO_PUBLIC_OPENAI_API_KEY` to try the OpenAI-compatible transport locally (prototype only — see the warning above).
+The example has tabs for the full page, floating button, sheet, modal and history, and a dark /
+light toggle. More in [example/README.md](./example/README.md).
 
-## Development
+## Status
 
-```bash
-npm run typecheck   # tsc
-npm run lint        # eslint (typescript-eslint + react-hooks)
-npm test            # jest + @testing-library/react-native
-npm run build       # react-native-builder-bob → lib/
-```
+`0.x` — the API is settling; breaking changes are possible before `1.0` and are listed in the
+[changelog](./CHANGELOG.md) with migration notes. iOS and Android are the supported platforms; web
+is experimental. Not built yet (attachments and voice input, tool approval, …):
+[docs/DEFERRED.md](./docs/DEFERRED.md).
 
-Releases use [Changesets](https://github.com/changesets/changesets): add a changeset with `npx changeset`, then `npx changeset version` bumps the version and writes the changelog. Demo-only changes do not need a library release.
+## Contributing
 
-## Docs
-
-- [Surfaces](./docs/SURFACES.md)
-- [Deferred](./docs/DEFERRED.md)
-- [Example / Expo Go](./example/README.md)
-- [Changelog](./CHANGELOG.md)
+Issues and pull requests are welcome — see [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, checks
+and [Changesets](https://github.com/changesets/changesets). Please follow the
+[Code of Conduct](./CODE_OF_CONDUCT.md), and report security issues privately as described in
+[SECURITY.md](./SECURITY.md).
 
 ## License
 
-MIT
+[MIT](./LICENSE) © [Melih Murat Peşmen](https://github.com/melihmuratpesmen)
