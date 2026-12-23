@@ -64,8 +64,9 @@ right away.
 - `controller` — the sheet's conversation store, for [headless](/expo-ai-assistant/guides/headless/)
   use.
 
-The user can also close the sheet by panning it down, tapping the backdrop or the close button in
-its header. The sheet is only mounted while it is open.
+The user can also close the sheet by panning it down, tapping the backdrop, the close button in
+its header or, on Android, the Back button (handled only while the sheet is open, before your
+navigator's own Back handling). The sheet is only mounted while it is open.
 
 <Aside type="tip">
   `useAiQuickAsk()` does not re-render while a reply streams, so it is the right hook for buttons.

@@ -349,7 +349,7 @@ const faqs = [
               <a class="btn btn-ghost" href={docs}>Read the docs</a>
             </div>
             <div class="install">
-              <code><span class="prompt">$</span> {install}</code>
+              <code><span class="prompt">$</span> <span class="cmd">{install}</span></code>
               <button class="copy" type="button" data-copy={install} aria-label="Copy install command">
                 <span class="copy-icon" set:html={Copy} />
                 <span class="copied-icon" set:html={Check} />
@@ -628,7 +628,7 @@ const faqs = [
           <h2>Give your app an assistant.</h2>
           <p>Install it, wrap your app in one provider, and render the surface you need.</p>
           <div class="install install-center">
-            <code><span class="prompt">$</span> {install}</code>
+            <code><span class="prompt">$</span> <span class="cmd">{install}</span></code>
             <button class="copy" type="button" data-copy={install} aria-label="Copy install command">
               <span class="copy-icon" set:html={Copy} />
               <span class="copied-icon" set:html={Check} />
@@ -749,14 +749,31 @@ const faqs = [
         });
       });
 
-      // Copy buttons.
+      // Copy buttons. Without clipboard access (insecure context, denied permission), select the
+      // command instead so it can be copied by hand, and try the legacy copy on that selection.
+      const selectCommand = (button: HTMLButtonElement) => {
+        const command = button.parentElement?.querySelector('.cmd');
+        const selection = window.getSelection();
+        if (!command || !selection) return false;
+        selection.selectAllChildren(command);
+        try {
+          return document.execCommand('copy');
+        } catch {
+          return false;
+        }
+      };
       document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach(button => {
         button.addEventListener('click', async () => {
+          let copied = false;
           try {
             await navigator.clipboard.writeText(button.dataset.copy ?? '');
-            button.classList.add('done');
-            setTimeout(() => button.classList.remove('done'), 1500);
-          } catch {}
+            copied = true;
+          } catch {
+            copied = selectCommand(button);
+          }
+          if (!copied) return;
+          button.classList.add('done');
+          setTimeout(() => button.classList.remove('done'), 1500);
         });
       });
     </script>

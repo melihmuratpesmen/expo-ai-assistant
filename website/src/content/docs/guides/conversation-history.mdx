@@ -91,9 +91,10 @@ Like the chat screen, the history screen draws its own header (`title`, or
 `strings.historyTitle`) padded by the top safe-area inset.
 
 <Aside type="caution">
-  The delete button is always shown. With a transport that has no `deleteSession`, deleting fails
-  — give the transport a `deleteSession` (`withLocalHistory` and the mock transport have one).
-  Without `listSessions` the screen simply shows `strings.emptyHistory`.
+  The delete button only appears when the transport has a `deleteSession` (`withLocalHistory` and
+  the mock transport have one). A failed delete shows an alert (`strings.errorDeleteConversation`
+  and the error message), calls `callbacks.onError` and keeps the row. Without `listSessions` the
+  screen simply shows `strings.emptyHistory`.
 </Aside>
 
 ## Your own list: `useAiConversations`
@@ -121,9 +122,10 @@ export function RecentChats({ onOpen }: { onOpen: (id: string) => void }) {
 }
 ```
 
-It returns `{ conversations, isLoading, error, refetch, remove, supportsSessions }`. The list is
-fetched on mount (and again when the transport changes); `remove(id)` deletes through the transport
-and drops the item locally. Each item is an `AiConversationSummary`:
+It returns `{ conversations, isLoading, error, refetch, remove, supportsSessions, supportsDelete }`.
+The list is fetched on mount (and again when the transport changes); `remove(id)` deletes through
+the transport and drops the item locally. It rejects when the delete fails or the transport has no
+`deleteSession`, so check `supportsDelete` before offering it and catch the error. Each item is an `AiConversationSummary`:
 `{ id, title, lastMessagePreview?, updatedAt, messageCount? }`.
 
 ## From your backend

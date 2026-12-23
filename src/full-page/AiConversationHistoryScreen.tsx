@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useAiConversations } from '../hooks/useAiConversations';
+import { useAiCallbacks } from '../provider/slots';
 import { AiText } from '../components/AiText';
 import { useAiTheme } from '../theme/AiThemeContext';
 import { useAiStrings } from '../i18n/AiStringsContext';
@@ -33,7 +34,8 @@ export function AiConversationHistoryScreen({
   const strings = useAiStrings();
   const insets = useSafeAreaInsets();
   const title = titleProp ?? strings.historyTitle;
-  const { conversations, isLoading, refetch, remove } = useAiConversations();
+  const { onError } = useAiCallbacks();
+  const { conversations, isLoading, refetch, remove, supportsDelete } = useAiConversations();
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleDelete = useCallback(
@@ -45,12 +47,19 @@ export function AiConversationHistoryScreen({
           style: 'destructive',
           onPress: () => {
             setDeletingId(item.id);
-            void remove(item.id).finally(() => setDeletingId(null));
+            remove(item.id)
+              .catch((err: unknown) => {
+                const message =
+                  err instanceof Error && err.message ? err.message : strings.errorGeneric;
+                onError?.(message);
+                Alert.alert(strings.errorDeleteConversation, message);
+              })
+              .finally(() => setDeletingId(null));
           },
         },
       ]);
     },
-    [remove, strings]
+    [onError, remove, strings]
   );
 
   return (
@@ -73,7 +82,7 @@ export function AiConversationHistoryScreen({
               <Ionicons name="chevron-back" size={24} color={theme.colors.text.DEFAULT} />
             </Pressable>
           ) : null}
-          <AiText variant="title" weight="semibold">
+          <AiText variant="title" weight="semibold" accessibilityRole="header">
             {title}
           </AiText>
         </View>
@@ -138,20 +147,22 @@ export function AiConversationHistoryScreen({
                   </AiText>
                 </View>
               </Pressable>
-              <Pressable
-                onPress={() => handleDelete(item)}
-                disabled={deletingId === item.id}
-                hitSlop={8}
-                style={styles.deleteButton}
-                accessibilityRole="button"
-                accessibilityLabel={`${strings.delete}: ${item.title}`}
-              >
-                {deletingId === item.id ? (
-                  <ActivityIndicator size="small" color={theme.colors.error.DEFAULT} />
-                ) : (
-                  <Ionicons name="trash-outline" size={20} color={theme.colors.error.DEFAULT} />
-                )}
-              </Pressable>
+              {supportsDelete ? (
+                <Pressable
+                  onPress={() => handleDelete(item)}
+                  disabled={deletingId === item.id}
+                  hitSlop={8}
+                  style={styles.deleteButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${strings.delete}: ${item.title}`}
+                >
+                  {deletingId === item.id ? (
+                    <ActivityIndicator size="small" color={theme.colors.error.DEFAULT} />
+                  ) : (
+                    <Ionicons name="trash-outline" size={20} color={theme.colors.error.DEFAULT} />
+                  )}
+                </Pressable>
+              ) : null}
             </View>
           )}
         />

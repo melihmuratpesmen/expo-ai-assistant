@@ -96,7 +96,7 @@ keep the object stable (module-level or memoized) to avoid re-rendering the mess
 | `onStreamStart(conversationId)` | Right after `onMessageSent` |
 | `onStreamEnd(conversationId)` | When the request settles — success, error or stop |
 | `onMessageComplete(message)` | A reply finished successfully |
-| `onError(error)` | Once per failed request, or history / session list load error |
+| `onError(error)` | Once per failed request, history / session list load error, or failed delete on the history screen |
 | `onToolComplete(tool)` | A tool call completed |
 | `onConversationCreated(conversationId)` | The transport returned an id for a conversation that had none |
 | `onFeedback(message, feedback)` | The user rated a reply (`null` when cleared) |
