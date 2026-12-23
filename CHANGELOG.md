@@ -2,7 +2,8 @@
 
 ## 0.3.2
 
-Bottom sheet keyboard fixes, web composer fixes, and a documentation site with a live demo.
+Bottom sheet keyboard fixes, Android Back and history screen fixes, web composer fixes, and a
+documentation site with a live demo.
 
 **Fixes**
 
@@ -15,6 +16,16 @@ Bottom sheet keyboard fixes, web composer fixes, and a documentation site with a
   area (`topInset`) wherever the top inset is non-zero: iOS, and edge-to-edge Android standalone
   apps. Percentage snap points are measured from below the status bar, so the sheet is slightly
   shorter on those devices.
+- Android: the hardware Back button closes the bottom sheet, and the floating overlay's bubble and
+  chat panel, while they are open, instead of leaving the screen. The modal already closed on Back.
+- History screen: the delete button is shown only when the transport has `deleteSession`. Before, it
+  was always shown and deleting without `deleteSession` caused an unhandled promise rejection. A
+  failed delete now shows an alert (new string `errorDeleteConversation` plus the error message),
+  calls `callbacks.onError` and keeps the row.
+- `useAiConversations()` returns `supportsDelete` (false when the transport has no `deleteSession`).
+  `remove` still rejects when the delete fails, so custom lists should catch it.
+- Accessibility: the history screen title and the `card` modal title have
+  `accessibilityRole="header"`, like the other surface titles.
 - Web: Enter sends the message in the chat input (full page, floating panel, bottom sheet, modal),
   like the send button. Shift+Enter still adds a new line, and Enter during IME composition does
   not send. Native behaviour is unchanged.
@@ -26,6 +37,13 @@ Bottom sheet keyboard fixes, web composer fixes, and a documentation site with a
 - Icons are imported from `@expo/vector-icons/Ionicons` instead of the package root, so web exports
   bundle only the Ionicons font. Apps whose Jest setup mocks `@expo/vector-icons` may need to mock
   `@expo/vector-icons/Ionicons` as well.
+
+**Deprecated** (to be removed in a future release)
+
+- `AiTransportStreamHandlers.onDone`: the chat controller never passes it and uses the value
+  `streamChat` resolves with. Built-in transports still call it.
+- `AiStrings.preparingReply`: never rendered.
+- `AiChatMessage.actions`: never rendered or set.
 
 **Docs**
 
