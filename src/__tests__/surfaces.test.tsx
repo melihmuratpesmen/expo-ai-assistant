@@ -1,12 +1,12 @@
 import React from 'react';
-import { Pressable, Text } from 'react-native';
+import { Alert, type AlertButton, Pressable, Text } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AiAssistantProvider } from '../provider/AiAssistantProvider';
-import type { AiRenderSlots } from '../provider/slots';
+import type { AiAssistantCallbacks, AiRenderSlots } from '../provider/slots';
 import type { AiTransport, AiTransportStreamParams } from '../transport/types';
 import { AiChatModalProvider, useAiChatModal } from '../modal';
-import { AiChatScreen } from '../full-page';
+import { AiChatScreen, AiConversationHistoryScreen } from '../full-page';
 import { AiFunctionCallCard } from '../components/AiFunctionCallCard';
 import { mergeTheme } from '../theme/AiThemeContext';
 import { lightTheme } from '../theme/defaultTheme';
@@ -30,15 +30,17 @@ function createControlledTransport() {
 function Providers({
   transport,
   slots,
+  callbacks,
   children,
 }: {
   transport: AiTransport;
   slots?: AiRenderSlots;
+  callbacks?: AiAssistantCallbacks;
   children: React.ReactNode;
 }) {
   return (
     <SafeAreaProvider initialMetrics={safeAreaMetrics}>
-      <AiAssistantProvider config={{ transport }} slots={slots}>
+      <AiAssistantProvider config={{ transport }} slots={slots} callbacks={callbacks}>
         {children}
       </AiAssistantProvider>
     </SafeAreaProvider>
@@ -88,6 +90,116 @@ describe('modal surface', () => {
     });
     expect(screen.getByText('Hi! How can I help?')).toBeTruthy();
     expect(onOpenerRender).toHaveBeenCalledTimes(rendersAfterOpen);
+  });
+});
+
+describe('modal card', () => {
+  it('marks the title as a header', async () => {
+    const { transport } = createControlledTransport();
+    function OpenButton() {
+      const { open } = useAiChatModal();
+      return (
+        <Pressable onPress={() => open()}>
+          <Text>Open</Text>
+        </Pressable>
+      );
+    }
+
+    await render(
+      <Providers transport={transport}>
+        <AiChatModalProvider title="Quick ask">
+          <OpenButton />
+        </AiChatModalProvider>
+      </Providers>
+    );
+    await act(async () => {
+      fireEvent.press(screen.getByText('Open'));
+    });
+    expect(screen.getByRole('header', { name: 'Quick ask' })).toBeTruthy();
+  });
+});
+
+describe('history screen', () => {
+  const session = { id: 's1', title: 'Trip plan', updatedAt: 0 };
+  const deleteLabel = 'Delete: Trip plan';
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  /** Confirms the delete alert by pressing its destructive button. */
+  async function confirmDelete(alert: jest.SpyInstance) {
+    const buttons = alert.mock.calls[0][2] as AlertButton[];
+    const destructive = buttons.find(button => button.style === 'destructive');
+    await act(async () => {
+      destructive?.onPress?.();
+    });
+  }
+
+  it('marks the title as a header and hides delete without transport.deleteSession', async () => {
+    const transport: AiTransport = {
+      streamChat: async () => ({ text: '' }),
+      listSessions: async () => [session],
+    };
+
+    await render(
+      <Providers transport={transport}>
+        <AiConversationHistoryScreen onOpenConversation={jest.fn()} />
+      </Providers>
+    );
+    expect(await screen.findByText('Trip plan')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Chat history' })).toBeTruthy();
+    expect(screen.queryByLabelText(deleteLabel)).toBeNull();
+  });
+
+  it('deletes a conversation through transport.deleteSession', async () => {
+    const deleteSession = jest.fn(async () => {});
+    const transport: AiTransport = {
+      streamChat: async () => ({ text: '' }),
+      listSessions: async () => [session],
+      deleteSession,
+    };
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+    await render(
+      <Providers transport={transport}>
+        <AiConversationHistoryScreen onOpenConversation={jest.fn()} />
+      </Providers>
+    );
+    await fireEvent.press(await screen.findByLabelText(deleteLabel));
+    await confirmDelete(alert);
+
+    expect(deleteSession).toHaveBeenCalledWith('s1');
+    await waitFor(() => expect(screen.queryByText('Trip plan')).toBeNull());
+    expect(alert).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the error when deleting fails', async () => {
+    const onError = jest.fn();
+    const transport: AiTransport = {
+      streamChat: async () => ({ text: '' }),
+      listSessions: async () => [session],
+      deleteSession: async () => {
+        throw new Error('Server said no');
+      },
+    };
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+    await render(
+      <Providers transport={transport} callbacks={{ onError }}>
+        <AiConversationHistoryScreen onOpenConversation={jest.fn()} />
+      </Providers>
+    );
+    await fireEvent.press(await screen.findByLabelText(deleteLabel));
+    await confirmDelete(alert);
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenLastCalledWith('Could not delete the conversation.', 'Server said no')
+    );
+    expect(onError).toHaveBeenCalledWith('Server said no');
+    // The row stays, and its delete button is usable again.
+    expect(screen.getByText('Trip plan')).toBeTruthy();
+    expect(screen.getByLabelText(deleteLabel)).toBeEnabled();
   });
 });
 

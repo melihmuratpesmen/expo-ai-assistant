@@ -38,10 +38,12 @@ its own controls, so render it as the **last child of a full-screen container**,
 | Long-press the button | Opens the chat panel |
 | Drag the button | Moves it; on release it snaps to the nearest left or right edge |
 | Tap outside | Closes the bubble and the panel |
+| Android Back | Closes the bubble and the panel, like a tap outside |
 
-The bubble keeps its draft only while it is open. The panel's close button (or a tap outside)
-closes it and stops a streaming reply — unless the overlay has a `chatId`, in which case the
-reply keeps going for the other surfaces.
+The bubble keeps its draft only while it is open. The panel's close button (or a tap outside, or
+Android Back) closes it and stops a streaming reply — unless the overlay has a `chatId`, in which
+case the reply keeps going for the other surfaces. Back is handled only while the bubble or the
+panel is open, before your navigator's own Back handling.
 
 ## The chat panel
 

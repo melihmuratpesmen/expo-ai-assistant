@@ -15,7 +15,7 @@ readers announce.
 
 | Element | Role / state | Label (`strings` key) |
 | --- | --- | --- |
-| Titles of the full page, sheet, floating panel and fullscreen modal | `header` | — (the title text) |
+| Titles of the full page, history screen, sheet, floating panel and both modal presentations | `header` | — (the title text) |
 | Back, new chat, history buttons (full page) | `button` | `accessibilityBack`, `newConversation`, `historyTitle` |
 | Close / expand buttons, the floating backdrop | `button` | `accessibilityClose`, `accessibilityExpand` |
 | Modal card backdrop | — | `accessibilityClose` |
@@ -56,8 +56,6 @@ appear.
   them meaningful when you translate.
 - **Custom renderers and slots** are yours to label. Content inside `toolRenderers`,
   `renderMessage`, `renderInput` and the other slots gets no automatic accessibility props.
-- **Two titles have no `header` role** in 0.3.1: the history screen's title and the `card` modal's
-  title are plain text, so screen-reader heading navigation skips them.
 - **Colors** come from your theme. If you override tokens, check text contrast — especially
   `text.400` / `text.500` (captions, placeholders, the disclaimer) against `bg` and `surface`.
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View, Pressable } from 'react-native';
+import { BackHandler, StyleSheet, View, Pressable } from 'react-native';
 import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetFooter,
@@ -102,6 +102,17 @@ export function AiQuickAskProvider({
     },
     [controller, expandOnSend, shared, topIndex]
   );
+
+  // The sheet is not a native modal, so Android's Back button would leave the screen; close
+  // the sheet first. Registered while open, so it runs before handlers added earlier (navigation).
+  useEffect(() => {
+    if (!isActive) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      close();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [close, isActive]);
 
   useEffect(() => {
     if (!isActive || !expandOnSend) return;

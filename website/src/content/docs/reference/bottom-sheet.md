@@ -23,8 +23,8 @@ Guide: [Bottom sheet](/expo-ai-assistant/guides/bottom-sheet/). Requires the pee
 ## `AiQuickAskProvider`
 
 Renders its children and, while open, a gorhom `BottomSheet` over its parent (absolutely
-positioned, `zIndex` 9999). The sheet can be closed by panning down, tapping the backdrop or the
-close button.
+positioned, `zIndex` 9999). The sheet can be closed by panning down, tapping the backdrop, the
+close button or, on Android, the Back button.
 
 | Prop | Type | Default | |
 | --- | --- | --- | --- |

@@ -20,6 +20,7 @@ Guide: [Floating button](/expo-ai-assistant/guides/floating/).
 
 The whole floating surface: draggable button, quick input bubble and compact chat panel. It fills
 its parent (absolutely positioned, `zIndex` 55) and passes touches through outside its controls.
+While the bubble or the panel is open, a tap outside or, on Android, the Back button closes them.
 
 | Prop | Type | Default | |
 | --- | --- | --- | --- |

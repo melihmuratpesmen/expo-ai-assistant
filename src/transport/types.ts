@@ -20,6 +20,11 @@ export interface AiTransportStreamHandlers {
   onSuggestions?: (suggestions: AiSuggestion[]) => void;
   /** Non-fatal problem worth surfacing. Fatal errors should be thrown instead. */
   onError?: (message: string) => void;
+  /**
+   * @deprecated The chat controller never passes `onDone`: it uses the value `streamChat`
+   * resolves with. Built-in transports still call it for code that calls `streamChat` directly,
+   * but custom transports only need to resolve. It will be removed in a future release.
+   */
   onDone?: (result: { text: string; messageId?: string; conversationId?: string }) => void;
 }
 

@@ -31,7 +31,8 @@ The new-chat button is always shown and calls `startNewConversation()`.
 ## `AiConversationHistoryScreen`
 
 A list of saved conversations from `transport.listSessions`, with pull-to-refresh and delete (with
-a confirmation alert, through `transport.deleteSession`).
+a confirmation alert, through `transport.deleteSession`; a failed delete shows an alert and calls
+`callbacks.onError`).
 
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
@@ -40,4 +41,4 @@ a confirmation alert, through `transport.deleteSession`).
 | `title` | `string` | `strings.historyTitle` | Header title |
 
 Each row shows the title, `lastMessagePreview` and `updatedAt` (formatted with
-`toLocaleString()`). The delete button is shown for every row; it needs `transport.deleteSession`.
+`toLocaleString()`). The delete button is shown only when the transport has `deleteSession`.

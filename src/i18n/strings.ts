@@ -9,6 +9,10 @@ export interface AiStrings {
   continuePlaceholder: string;
   emptyHistory: string;
   emptyFloatingPrompt: string;
+  /**
+   * @deprecated No built-in component renders it; the typing indicator uses `typing`.
+   * It will be removed in a future release.
+   */
   preparingReply: string;
   /** Accessibility label of the typing indicator. */
   typing: string;
@@ -24,6 +28,8 @@ export interface AiStrings {
   errorGeneric: string;
   errorHistory: string;
   errorSessions: string;
+  /** Alert title when deleting a conversation fails. */
+  errorDeleteConversation: string;
   errorStream: string;
   toolRunning: string;
   toolDone: string;
@@ -82,6 +88,7 @@ export const defaultStrings: AiStrings = {
   errorGeneric: 'Something went wrong.',
   errorHistory: 'Could not load history.',
   errorSessions: 'Could not load conversations.',
+  errorDeleteConversation: 'Could not delete the conversation.',
   errorStream: 'Sorry, something went wrong while generating a reply. Please try again.',
   toolRunning: 'Running...',
   toolDone: 'Done',
