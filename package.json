@@ -1,6 +1,6 @@
 {
   "name": "expo-ai-assistant",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "AI chat UI kit for Expo and React Native: streaming replies, tool calls, and full-page, floating, bottom-sheet and modal surfaces over a pluggable transport to your own backend.",
   "source": "./src/index.ts",
   "main": "./lib/module/index.js",
